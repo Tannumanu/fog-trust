@@ -27,17 +27,23 @@ class SyntheticDropoutSpec:
 def _extract_observed_trial_masks(
     df_source: pd.DataFrame,
     positions: Sequence[str] = IMU_POSITIONS,
-) -> list[np.ndarray]:
-    """Extract binary node-missingness masks per trial that actually contain dropouts."""
+) -> tuple[list[np.ndarray], list[str]]:
+    """Extract full channel-level missingness masks per trial that contain any dropout."""
+    channel_cols = [
+        f"{p}_{s}_{a}"
+        for p in positions
+        for s in IMU_SENSORS
+        for a in ("x", "y", "z")
+        if f"{p}_{s}_{a}" in df_source.columns
+    ]
+    if not channel_cols:
+        return [], []
     masks: list[np.ndarray] = []
     for _, grp in df_source.groupby(["subjectID", "sessionID", "taskID"], sort=False):
-        node_cols = [f"{p}_acc_x" for p in positions if f"{p}_acc_x" in grp.columns]
-        if not node_cols:
-            continue
-        m = grp[node_cols].isna().to_numpy(dtype=bool)
+        m = grp[channel_cols].isna().to_numpy(dtype=bool)
         if np.any(m):
             masks.append(m)
-    return masks
+    return masks, channel_cols
 
 
 def apply_empirical_dropout_replay(
@@ -47,15 +53,15 @@ def apply_empirical_dropout_replay(
     seed: int = 42,
     scale_burst_len: float | None = None,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
-    """Method A: Replay observed dropout mask templates from `df_mask_pool` onto `df_target`.
+    """Method A: Replay observed channel-level dropout mask templates onto `df_target`.
 
-    To prevent leakage, `df_mask_pool` should contain training participants only when
-    corrupting held-out evaluation folds.
+    To prevent leakage, `df_mask_pool` must exclude the held-out participant when
+    corrupting LOSO test folds.
     """
     rng = np.random.default_rng(seed)
     out = df_target.copy()
-    mask_templates = _extract_observed_trial_masks(df_mask_pool, positions=positions)
-    if not mask_templates:
+    mask_templates, channel_cols = _extract_observed_trial_masks(df_mask_pool, positions=positions)
+    if not mask_templates or not channel_cols:
         return out, {
             "is_synthetic": True,
             "method": "empirical_replay",
@@ -63,12 +69,11 @@ def apply_empirical_dropout_replay(
             "seed": seed,
         }
 
-    total_bursts = 0
+    total_channel_masks = 0
     for _, grp in out.groupby(["subjectID", "sessionID", "taskID"], sort=False):
         idx = grp.index
         n = len(idx)
         tpl = mask_templates[int(rng.integers(0, len(mask_templates)))]
-        # Tile or slice observed mask template with a random circular shift
         if len(tpl) >= n:
             start_off = int(rng.integers(0, len(tpl) - n + 1))
             sampled_mask = tpl[start_off : start_off + n]
@@ -77,30 +82,20 @@ def apply_empirical_dropout_replay(
             sampled_mask = np.tile(tpl, (reps, 1))[:n]
 
         if scale_burst_len is not None and scale_burst_len < 1.0:
-            # Optional thinning while keeping template position structure
             keep = rng.random(sampled_mask.shape) < scale_burst_len
             sampled_mask = sampled_mask & keep
 
-        for p_idx, pos in enumerate(positions):
-            if p_idx >= sampled_mask.shape[1]:
-                continue
-            drop_rows = sampled_mask[:, p_idx]
-            if not np.any(drop_rows):
-                continue
-            total_bursts += 1
-            pos_cols = [
-                f"{pos}_{s}_{a}"
-                for s in IMU_SENSORS
-                for a in ("x", "y", "z")
-                if f"{pos}_{s}_{a}" in out.columns
-            ]
-            if pos_cols:
-                out.loc[idx[drop_rows], pos_cols] = np.nan
+        for c_idx, col_name in enumerate(channel_cols):
+            drop_rows = sampled_mask[:, c_idx]
+            if np.any(drop_rows):
+                total_channel_masks += 1
+                out.loc[idx[drop_rows], col_name] = np.nan
 
     return out, {
         "is_synthetic": True,
         "method": "empirical_replay",
-        "applied_node_trial_masks": total_bursts,
+        "applied_channel_trial_masks": total_channel_masks,
+        "template_count": len(mask_templates),
         "seed": seed,
     }
 

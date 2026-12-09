@@ -39,11 +39,14 @@ def _compute_freeze_features_1d(
     fs: float,
     valid_mask: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Compute Freeze Index (3–8 Hz / 0.5–3 Hz power) for (n_win, w_len) magnitude signals."""
+    """Compute Freeze Index (3–8 Hz / 0.5–3 Hz power) for (n_win, w_len) magnitude signals.
+
+    Windows with fewer than 75% valid observations emit NaN rather than spurious 0.0.
+    """
     n_win, w_len = mag_matrix.shape
-    freeze_idx = np.zeros(n_win, dtype=np.float64)
-    freeze_pwr = np.zeros(n_win, dtype=np.float64)
-    loco_pwr = np.zeros(n_win, dtype=np.float64)
+    freeze_idx = np.full(n_win, np.nan, dtype=np.float64)
+    freeze_pwr = np.full(n_win, np.nan, dtype=np.float64)
+    loco_pwr = np.full(n_win, np.nan, dtype=np.float64)
 
     if w_len < 16:
         return freeze_idx, freeze_pwr, loco_pwr
@@ -240,13 +243,10 @@ def extract_window_features(
                 fi, fpwr, lpwr = _compute_freeze_features_1d(
                     tri_mag, fs=wdata.spec.expected_hz, valid_mask=tri_valid
                 )
-                if fill_unavailable is None and np.any(mag_unavail):
-                    fi = fi.copy()
-                    fpwr = fpwr.copy()
-                    lpwr = lpwr.copy()
-                    fi[mag_unavail] = np.nan
-                    fpwr[mag_unavail] = np.nan
-                    lpwr[mag_unavail] = np.nan
+                if fill_unavailable is not None:
+                    fi = np.nan_to_num(fi, nan=float(fill_unavailable))
+                    fpwr = np.nan_to_num(fpwr, nan=float(fill_unavailable))
+                    lpwr = np.nan_to_num(lpwr, nan=float(fill_unavailable))
                 features[f"{pos}_{sensor}_freeze_index"] = fi
                 features[f"{pos}_{sensor}_freeze_power"] = fpwr
                 features[f"{pos}_{sensor}_loco_power"] = lpwr

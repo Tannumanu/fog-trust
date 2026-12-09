@@ -25,7 +25,7 @@
     }
   },
   "runtime": {
-    "timestamp_utc": "2026-12-08T16:36:18.525145+00:00",
+    "timestamp_utc": "2026-12-09T05:16:02.052948+00:00",
     "python_version": "3.11.9",
     "platform": "Windows-10-10.0.26300-SP0",
     "processor": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
@@ -796,7 +796,7 @@
       "node_missing_pct": {
         "ankleL": 8.27,
         "ankleR": 0.0,
-        "back": 0.0,
+        "back": 8.27,
         "wrist": 0.0
       }
     },

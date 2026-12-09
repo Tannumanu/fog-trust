@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from fogtrust.preprocessing.windowing import WindowSpec, build_windows
+from fogtrust.quality.availability import compute_window_availability
 from fogtrust.quality.quality_score import (
     QUALITY_GOOD,
     QUALITY_INSUFFICIENT,
@@ -89,3 +90,28 @@ def test_score_windows_flags_good_and_insufficient() -> None:
     assert qdf.loc[0, "sensor_quality_score"] == 100.0
     assert qdf.loc[1, "sensor_quality_state"] == QUALITY_INSUFFICIENT
     assert qdf.loc[1, "sensor_quality_score"] < 55.0
+
+
+def test_compute_window_availability_requires_all_axes_and_modalities() -> None:
+    df = _make_two_subject_df(120)
+    df = df[df["subjectID"] == 1].copy()
+    cols = [c for c in df.columns if c.startswith("ankleL_")]
+    df_partial = df.copy()
+    df_partial["subjectID"] = 2
+    df_partial["ankleL_gyro_y"] = np.nan
+    both = pd.concat([df, df_partial], ignore_index=True)
+
+    wdata = build_windows(both, sensor_columns=cols, spec=WindowSpec())
+    avail = compute_window_availability(
+        wdata.signal_tensor,
+        wdata.sensor_columns,
+        channel_min_valid_fraction=0.75,
+    )
+
+    assert bool(avail.loc[0, "node_ankleL_acc_available"]) is True
+    assert bool(avail.loc[0, "node_ankleL_gyro_available"]) is True
+    assert bool(avail.loc[0, "node_ankleL_available"]) is True
+
+    assert bool(avail.loc[1, "node_ankleL_acc_available"]) is True
+    assert bool(avail.loc[1, "node_ankleL_gyro_available"]) is False
+    assert bool(avail.loc[1, "node_ankleL_available"]) is False

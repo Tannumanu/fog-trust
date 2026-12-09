@@ -1,4 +1,4 @@
-"""Per-window channel and IMU-node availability diagnostics."""
+"""Per-window channel, modality, and IMU-node availability diagnostics."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from typing import Sequence
 import numpy as np
 import pandas as pd
 
-from fogtrust.data.schema import IMU_POSITIONS
+from fogtrust.data.schema import IMU_POSITIONS, IMU_SENSORS
 
 
 def compute_window_availability(
@@ -15,10 +15,11 @@ def compute_window_availability(
     sensor_columns: Sequence[str],
     channel_min_valid_fraction: float = 0.80,
 ) -> pd.DataFrame:
-    """Compute per-channel and per-IMU-node availability indicators for each window.
+    """Compute per-channel, per-modality, and per-IMU-node availability for each window.
 
-    Returns a DataFrame aligned with windows containing usable channel count and
-    binary node availability flags (e.g., node_ankleL_available).
+    A node is marked available only when ALL present axes of each selected sensor
+    modality (acc / gyro) satisfy `channel_min_valid_fraction`, preventing partial-axis
+    or single-modality dropouts from masquerading as intact IMU nodes.
     """
     n_win, w_len, n_ch = signal_tensor.shape
     cols = list(sensor_columns)
@@ -31,7 +32,6 @@ def compute_window_availability(
         "total_selected_channels": np.full(n_win, n_ch, dtype=np.int64),
     }
 
-    # Group channels by IMU position
     col_to_idx = {c: i for i, c in enumerate(cols)}
     avail_pos_counts = np.zeros(n_win, dtype=np.int64)
     active_pos_total = 0
@@ -41,9 +41,15 @@ def compute_window_availability(
         if not pos_indices:
             continue
         active_pos_total += 1
-        # A node is considered available if at least half of its selected channels are usable
-        pos_usable_cnt = np.sum(channel_usable[:, pos_indices], axis=1)
-        pos_avail = pos_usable_cnt >= max(1, (len(pos_indices) + 1) // 2)
+        pos_avail = np.ones(n_win, dtype=bool)
+        for sensor in IMU_SENSORS:
+            mod_indices = [col_to_idx[c] for c in cols if c.startswith(f"{pos}_{sensor}_")]
+            if not mod_indices:
+                continue
+            mod_ok = np.all(channel_usable[:, mod_indices], axis=1)
+            data[f"node_{pos}_{sensor}_available"] = mod_ok.astype(bool)
+            pos_avail = pos_avail & mod_ok
+
         data[f"node_{pos}_available"] = pos_avail.astype(bool)
         avail_pos_counts += pos_avail.astype(np.int64)
 

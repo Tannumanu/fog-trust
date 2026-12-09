@@ -224,14 +224,16 @@ def run_dataset_audit(
             if not episodes_df.empty
             else 0
         )
-        node_miss = {
-            pos: round(
-                float(sgrp[[f"{pos}_acc_x", f"{pos}_gyro_x"]].isna().any(axis=1).mean() * 100.0),
-                2,
-            )
-            for pos in IMU_POSITIONS
-            if f"{pos}_acc_x" in sgrp.columns and f"{pos}_gyro_x" in sgrp.columns
-        }
+        node_miss: dict[str, float] = {}
+        for pos in IMU_POSITIONS:
+            p_cols = [
+                f"{pos}_{s}_{a}"
+                for s in IMU_SENSORS
+                for a in ("x", "y", "z")
+                if f"{pos}_{s}_{a}" in sgrp.columns
+            ]
+            if p_cols:
+                node_miss[pos] = round(float(sgrp[p_cols].isna().any(axis=1).mean() * 100.0), 2)
         per_subject.append(
             {
                 "subjectID": int(subj_id),

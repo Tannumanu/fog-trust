@@ -57,3 +57,20 @@ def test_unavailable_channel_emits_nan_when_requested_and_sets_flag() -> None:
     assert (X_raw["ankleL_gyro_x_is_unavailable"] == 1.0).all()
     assert X_raw["ankleL_gyro_x_mean"].isna().all()
     assert np.all(np.isfinite(X_raw["win_missing_fraction"].to_numpy()))
+
+
+def test_partial_window_freeze_index_emits_nan_when_below_75pct_valid() -> None:
+    df = _make_sample_df(120)
+    cols = [c for c in df.columns if c.startswith("ankleL_")]
+    # Leave only 20 valid samples for gyro (< 75% of 120 = 90) so mean is valid (>=5) but FFT is not
+    df.loc[20:, ["ankleL_gyro_x", "ankleL_gyro_y", "ankleL_gyro_z"]] = np.nan
+    wdata = build_windows(df, sensor_columns=cols, spec=WindowSpec())
+
+    X_raw, _ = extract_window_features(wdata, fill_unavailable=None)
+    assert np.isfinite(X_raw.loc[0, "ankleL_gyro_x_mean"])
+    assert np.isnan(X_raw.loc[0, "ankleL_gyro_freeze_index"])
+    assert np.isnan(X_raw.loc[0, "ankleL_gyro_freeze_power"])
+    assert np.isnan(X_raw.loc[0, "ankleL_gyro_loco_power"])
+
+    X_filled, _ = extract_window_features(wdata, fill_unavailable=0.0)
+    assert X_filled.loc[0, "ankleL_gyro_freeze_index"] == 0.0
