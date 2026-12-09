@@ -27,6 +27,7 @@ class EventEvalConfig:
     min_episode_seconds: float = 1.0
     max_uncertain_bridge_ms: float = 2000.0
     overlap_threshold: float = 0.1
+    min_consecutive_fog_windows: int = 1
 
 
 def extract_ground_truth_episodes(
@@ -143,11 +144,21 @@ def reconstruct_three_state_events(
                 reasons.append("NONE")
 
         # Collapse contiguous runs of same state
+        has_act_col = "dominant_activity" in g.columns
         runs: list[dict[str, Any]] = []
         for idx, st in enumerate(states):
             ws = float(g.loc[idx, "window_start_ms"])
             we = float(g.loc[idx, "window_end_ms"])
-            if not runs or runs[-1]["state"] != st:
+            act_val = (
+                int(g.loc[idx, "dominant_activity"])
+                if has_act_col and pd.notna(g.loc[idx, "dominant_activity"])
+                else -1
+            )
+            if (
+                not runs
+                or runs[-1]["state"] != st
+                or ws > (runs[-1]["end_ms"] + 1e-6)
+            ):
                 runs.append(
                     {
                         "state": st,
@@ -155,14 +166,19 @@ def reconstruct_three_state_events(
                         "end_ms": we,
                         "reasons": [reasons[idx]],
                         "n_windows": 1,
+                        "window_spans": [(ws, we)],
+                        "activities": [act_val] if act_val >= 0 else [],
                     }
                 )
             else:
                 runs[-1]["end_ms"] = max(runs[-1]["end_ms"], we)
                 runs[-1]["reasons"].append(reasons[idx])
                 runs[-1]["n_windows"] += 1
+                runs[-1]["window_spans"].append((ws, we))
+                if act_val >= 0:
+                    runs[-1]["activities"].append(act_val)
 
-        # Record all UNCERTAIN_GAP intervals explicitly
+        # Record all UNCERTAIN_GAP intervals explicitly (before persistence demotion)
         for r in runs:
             if r["state"] == STATE_UNCERTAIN:
                 is_dropout = any(rs == REASON_SENSOR_DROPOUT for rs in r["reasons"])
@@ -178,7 +194,25 @@ def reconstruct_three_state_events(
                     }
                 )
 
-        # Reconstruct logical FOG episodes across short NO_FOG and bounded UNCERTAIN_GAPs
+        # Optional persistence filter: demote isolated short FOG runs (< min_consecutive_fog_windows)
+        if ecfg.min_consecutive_fog_windows > 1:
+            demoted: list[dict[str, Any]] = []
+            for r in runs:
+                rr = dict(r)
+                if rr["state"] == STATE_FOG and rr["n_windows"] < ecfg.min_consecutive_fog_windows:
+                    rr["state"] = STATE_NO_FOG
+                    rr["reasons"] = ["NONE"] * len(rr["reasons"])
+                if demoted and demoted[-1]["state"] == rr["state"] == STATE_NO_FOG:
+                    demoted[-1]["end_ms"] = max(demoted[-1]["end_ms"], rr["end_ms"])
+                    demoted[-1]["reasons"].extend(rr["reasons"])
+                    demoted[-1]["n_windows"] += rr["n_windows"]
+                    demoted[-1]["window_spans"].extend(rr["window_spans"])
+                    demoted[-1]["activities"].extend(rr["activities"])
+                else:
+                    demoted.append(rr)
+            runs = demoted
+
+        # Reconstruct logical FOG episodes across short NO_FOG and bounded UNCERTAIN_GAP runs
         trial_eps: list[dict[str, Any]] = []
         i = 0
         while i < len(runs):
@@ -191,36 +225,56 @@ def reconstruct_three_state_events(
             confirmed_ms = runs[i]["end_ms"] - runs[i]["start_ms"]
             bridged_uncertain_ms = 0.0
             n_bridged_gaps = 0
+            ep_activities = list(runs[i]["activities"])
             j = i + 1
 
             while j < len(runs):
-                nxt = runs[j]
-                if nxt["state"] == STATE_FOG:
-                    if (nxt["start_ms"] - cur_end) <= merge_gap_ms:
-                        cur_end = nxt["end_ms"]
-                        confirmed_ms += nxt["end_ms"] - nxt["start_ms"]
+                if runs[j]["state"] == STATE_FOG:
+                    if (runs[j]["start_ms"] - cur_end) <= merge_gap_ms:
+                        cur_end = max(cur_end, runs[j]["end_ms"])
+                        confirmed_ms += runs[j]["end_ms"] - runs[j]["start_ms"]
+                        ep_activities.extend(runs[j]["activities"])
                         j += 1
                         continue
                     break
 
-                # Look ahead across a single intermediate NO_FOG or UNCERTAIN_GAP to another FOG
-                if (j + 1) < len(runs) and runs[j + 1]["state"] == STATE_FOG:
-                    gap_dur = nxt["end_ms"] - nxt["start_ms"]
-                    if nxt["state"] == STATE_NO_FOG and gap_dur <= merge_gap_ms:
-                        cur_end = runs[j + 1]["end_ms"]
-                        confirmed_ms += runs[j + 1]["end_ms"] - runs[j + 1]["start_ms"]
-                        j += 2
-                        continue
-                    if nxt["state"] == STATE_UNCERTAIN and gap_dur <= ecfg.max_uncertain_bridge_ms:
-                        cur_end = runs[j + 1]["end_ms"]
-                        confirmed_ms += runs[j + 1]["end_ms"] - runs[j + 1]["start_ms"]
-                        bridged_uncertain_ms += gap_dur
-                        n_bridged_gaps += 1
-                        j += 2
+                # Scan across one or more consecutive non-FOG runs (e.g., NO_FOG + UNCERTAIN_GAP)
+                k = j
+                no_fog_ms = 0.0
+                unc_ms = 0.0
+                unc_cnt = 0
+                while k < len(runs) and runs[k]["state"] != STATE_FOG:
+                    rdur = runs[k]["end_ms"] - runs[k]["start_ms"]
+                    if runs[k]["state"] == STATE_NO_FOG:
+                        no_fog_ms += rdur
+                    else:
+                        unc_ms += rdur
+                        unc_cnt += 1
+                    k += 1
+
+                if k < len(runs) and runs[k]["state"] == STATE_FOG:
+                    total_bridge_span = runs[k]["start_ms"] - cur_end
+                    unlabelled_gap = max(0.0, total_bridge_span - no_fog_ms - unc_ms)
+                    can_bridge = (
+                        total_bridge_span <= merge_gap_ms
+                        if unc_cnt == 0
+                        else (unc_ms <= ecfg.max_uncertain_bridge_ms and (no_fog_ms + unlabelled_gap) <= merge_gap_ms)
+                    )
+                    if can_bridge:
+                        cur_end = max(cur_end, runs[k]["end_ms"])
+                        confirmed_ms += runs[k]["end_ms"] - runs[k]["start_ms"]
+                        bridged_uncertain_ms += unc_ms
+                        n_bridged_gaps += unc_cnt
+                        ep_activities.extend(runs[k]["activities"])
+                        j = k + 1
                         continue
                 break
 
             if confirmed_ms >= min_ep_ms:
+                dom_act = -1
+                if ep_activities:
+                    vals, cnts = np.unique(np.asarray(ep_activities, dtype=int), return_counts=True)
+                    dom_act = int(vals[np.argmax(cnts)])
                 trial_eps.append(
                     {
                         "pred_episode_id": len(pred_episodes) + len(trial_eps),
@@ -233,6 +287,7 @@ def reconstruct_three_state_events(
                         "confirmed_fog_ms": round(confirmed_ms, 2),
                         "bridged_uncertain_ms": round(bridged_uncertain_ms, 2),
                         "bridged_uncertain_gap_count": n_bridged_gaps,
+                        "dominant_activity": dom_act,
                     }
                 )
             i = j
@@ -251,6 +306,7 @@ def reconstruct_three_state_events(
             "confirmed_fog_ms",
             "bridged_uncertain_ms",
             "bridged_uncertain_gap_count",
+            "dominant_activity",
         ]
     )
     unc_df = pd.DataFrame.from_records(uncertain_intervals) if uncertain_intervals else pd.DataFrame(
@@ -285,6 +341,33 @@ def evaluate_events(
     covered_hours = max(1e-6, total_recording_hours * covered_frac)
     total_hours = max(1e-6, total_recording_hours)
 
+    # Precompute causal FOG alert trigger windows (window_start_ms, window_end_ms) per trial
+    # Respecting min_consecutive_fog_windows persistence requirement
+    trigger_windows_by_trial: dict[tuple[int, int, int], list[tuple[float, float]]] = {}
+    if not predictions_df.empty and {"subjectID", "sessionID", "taskID", "window_start_ms", "window_end_ms", "predicted_label"}.issubset(predictions_df.columns):
+        k_req = max(1, int(ecfg.min_consecutive_fog_windows))
+        for keys, grp in predictions_df.groupby(["subjectID", "sessionID", "taskID"], sort=False):
+            g_sorted = grp.sort_values("window_start_ms", kind="mergesort").reset_index(drop=True)
+            t_key = (int(keys[0]), int(keys[1]), int(keys[2]))
+            trig_list: list[tuple[float, float]] = []
+            run_buf: list[tuple[float, float]] = []
+            for _, wrow in g_sorted.iterrows():
+                ws_t = float(wrow["window_start_ms"])
+                we_t = float(wrow["window_end_ms"])
+                if wrow["predicted_label"] == PRED_FOG:
+                    if run_buf and ws_t > (run_buf[-1][1] + 1e-6):
+                        if len(run_buf) >= k_req:
+                            trig_list.extend(run_buf[k_req - 1 :])
+                        run_buf = []
+                    run_buf.append((ws_t, we_t))
+                else:
+                    if len(run_buf) >= k_req:
+                        trig_list.extend(run_buf[k_req - 1 :])
+                    run_buf = []
+            if len(run_buf) >= k_req:
+                trig_list.extend(run_buf[k_req - 1 :])
+            trigger_windows_by_trial[t_key] = trig_list
+
     matched_pred_ids: set[int] = set()
     gt_outcomes: list[dict[str, Any]] = []
 
@@ -298,6 +381,19 @@ def evaluate_events(
             & (pred_df["sessionID"] == sess)
             & (pred_df["taskID"] == task)
         ] if not pred_df.empty else pd.DataFrame()
+
+        # Always compute true dropout overlap fraction regardless of DETECTED vs missed outcome
+        trial_unc = unc_df[
+            (unc_df["subjectID"] == subj)
+            & (unc_df["sessionID"] == sess)
+            & (unc_df["taskID"] == task)
+            & (unc_df["primary_reason"] == REASON_SENSOR_DROPOUT)
+        ] if not unc_df.empty else pd.DataFrame()
+
+        dropout_ov = 0.0
+        for _, ur in trial_unc.iterrows():
+            dropout_ov += max(0.0, min(ge, float(ur["end_ms"])) - max(gs, float(ur["start_ms"])))
+        dropout_frac = min(1.0, dropout_ov / gdur)
 
         best_overlap = 0.0
         best_pred_row = None
@@ -314,30 +410,27 @@ def evaluate_events(
                 ov = max(0.0, min(ge, float(pr["end_ms"])) - max(gs, float(pr["start_ms"])))
                 if ov > 0:
                     matched_pred_ids.add(int(pr["pred_episode_id"]))
-            delay_ms = float(best_pred_row["start_ms"]) - gs
+
+            # Causal detection delay: earliest overlapping trigger window's window_end_ms - gt_start_ms
+            trig_wins = trigger_windows_by_trial.get((subj, sess, task), [])
+            overlapping_trigger_ends = [
+                we for (ws, we) in trig_wins if min(ge, we) > max(gs, ws)
+            ]
+            if overlapping_trigger_ends:
+                delay_ms = float(min(overlapping_trigger_ends)) - gs
+            else:
+                delay_ms = float(best_pred_row["end_ms"]) - gs
+
             gt_outcomes.append(
                 {
                     **gt.to_dict(),
                     "outcome": "DETECTED",
                     "overlap_fraction": round(overlap_frac, 3),
                     "detection_delay_ms": round(delay_ms, 1),
-                    "dropout_overlap_fraction": 0.0,
+                    "dropout_overlap_fraction": round(dropout_frac, 3),
                 }
             )
             continue
-
-        # Not detected: check whether SENSOR_DROPOUT prevented observation
-        trial_unc = unc_df[
-            (unc_df["subjectID"] == subj)
-            & (unc_df["sessionID"] == sess)
-            & (unc_df["taskID"] == task)
-            & (unc_df["primary_reason"] == REASON_SENSOR_DROPOUT)
-        ] if not unc_df.empty else pd.DataFrame()
-
-        dropout_ov = 0.0
-        for _, ur in trial_unc.iterrows():
-            dropout_ov += max(0.0, min(ge, float(ur["end_ms"])) - max(gs, float(ur["start_ms"])))
-        dropout_frac = min(1.0, dropout_ov / gdur)
 
         outcome = "UNCERTAIN_SENSOR_LOSS" if dropout_frac >= 0.50 else "MISSED_MODEL_ERROR"
         gt_outcomes.append(
@@ -395,6 +488,14 @@ def evaluate_events(
             }
 
     evaluable_gt = n_detected + n_missed_model
+    # Activity-level FP breakdown across predicted episodes and windows when dominant_activity exists
+    false_events_by_activity: dict[str, int] = {}
+    if not pred_df.empty and "dominant_activity" in pred_df.columns:
+        fp_eps = pred_df[~pred_df["is_matched_tp"]]
+        for act_id, agrp in fp_eps.groupby("dominant_activity"):
+            if int(act_id) >= 0:
+                false_events_by_activity[str(int(act_id))] = int(len(agrp))
+
     summary: dict[str, Any] = {
         "total_gt_episodes": n_gt,
         "detected_event_count": n_detected,
@@ -412,5 +513,6 @@ def evaluate_events(
         "false_alerts_per_covered_hour": round(n_fp / covered_hours, 2),
         "median_detection_delay_ms": med_delay,
         "by_severity": by_severity,
+        "false_events_by_activity": false_events_by_activity,
     }
     return summary, gt_eval_df, pred_df

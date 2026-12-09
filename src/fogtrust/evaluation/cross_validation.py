@@ -258,14 +258,25 @@ def run_loso_experiment(
 
     # Profile CPU latency & serialized size on representative trained model
     if representative_model is not None and representative_X_test is not None:
-        eff = profile_model_efficiency(representative_model, representative_X_test)
+        eff = profile_model_efficiency(
+            representative_model,
+            representative_X_test,
+            sample_window_dataset=wdata,
+            quality_cfg=qcfg,
+        )
     else:
         eff = {
             "model_size_bytes": 0,
             "model_size_mb": 0.0,
             "mean_inference_latency_ms": None,
             "p95_inference_latency_ms": None,
+            "mean_numpy_inference_latency_ms": None,
+            "p95_numpy_inference_latency_ms": None,
+            "mean_feature_extraction_latency_ms": None,
+            "p95_feature_extraction_latency_ms": None,
+            "end_to_end_single_window_latency_ms": None,
             "batch_throughput_windows_per_sec": None,
+            "peak_rss_mb": None,
         }
     eff["mean_fold_train_seconds"] = round(float(np.mean(train_durations)), 3) if train_durations else 0.0
     eff["total_loso_train_seconds"] = round(float(np.sum(train_durations)), 3)

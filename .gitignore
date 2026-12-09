@@ -14,7 +14,7 @@ data/interim/
 data/processed/
 
 # Generated models & large experiment artifacts
-models/
+/models/
 *.joblib
 *.pkl
 *.pt

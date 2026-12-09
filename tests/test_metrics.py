@@ -250,3 +250,95 @@ def test_window_metrics_include_brier_and_ece_raw_vs_calibrated() -> None:
     assert m["raw_ece"] is not None
     assert m["brier_score"] < m["raw_brier_score"]
     assert m["ece"] < m["raw_ece"]
+
+
+def test_causal_detection_delay_persistence_and_partial_dropout_overlap() -> None:
+    gt_df = pd.DataFrame(
+        [
+            {
+                "gt_episode_id": 0,
+                "subjectID": 1,
+                "sessionID": 1,
+                "taskID": 1,
+                "start_ms": 2000.0,
+                "end_ms": 8000.0,
+                "duration_ms": 6000.0,
+                "dominant_severity": 2,
+                "severity_name": "Trembling",
+                "dominant_activity": 6,
+            }
+        ]
+    )
+    # Overlapping window starts BEFORE gt_start (1000..3000), plus isolated false positive at 9500..11500
+    preds_df = pd.DataFrame(
+        [
+            {
+                "subjectID": 1, "sessionID": 1, "taskID": 1,
+                "window_start_ms": 1000.0, "window_end_ms": 3000.0,
+                "predicted_label": PRED_FOG, "is_abstained": False, "abstention_reason": REASON_NONE,
+                "dominant_activity": 6,
+            },
+            {
+                "subjectID": 1, "sessionID": 1, "taskID": 1,
+                "window_start_ms": 3000.0, "window_end_ms": 5000.0,
+                "predicted_label": PRED_ABSTAIN_DROPOUT, "is_abstained": True, "abstention_reason": REASON_SENSOR_DROPOUT,
+                "dominant_activity": 6,
+            },
+            {
+                "subjectID": 1, "sessionID": 1, "taskID": 1,
+                "window_start_ms": 5000.0, "window_end_ms": 7000.0,
+                "predicted_label": PRED_FOG, "is_abstained": False, "abstention_reason": REASON_NONE,
+                "dominant_activity": 6,
+            },
+            {
+                "subjectID": 1, "sessionID": 1, "taskID": 1,
+                "window_start_ms": 9500.0, "window_end_ms": 11500.0,
+                "predicted_label": PRED_FOG, "is_abstained": False, "abstention_reason": REASON_NONE,
+                "dominant_activity": 2,
+            },
+        ]
+    )
+
+    # With min_consecutive_fog_windows=1: causal delay = 3000 - 2000 = +1000ms (never negative -1000ms),
+    # true episode has dropout_overlap_fraction = 2000/6000 = 0.333 (not hardcoded 0.0), and 1 false event at activity 2
+    ev1, gt1, _ = evaluate_events(
+        gt_df, preds_df, total_recording_hours=0.1, cfg=EventEvalConfig(min_consecutive_fog_windows=1)
+    )
+    assert ev1["detected_event_count"] == 1
+    assert gt1.loc[0, "detection_delay_ms"] == 1000.0
+    assert abs(float(gt1.loc[0, "dropout_overlap_fraction"]) - 0.333) < 0.01
+    assert ev1["false_event_count"] == 1
+    assert ev1["false_events_by_activity"] == {"2": 1}
+
+    # With min_consecutive_fog_windows=2: isolated 1-window FOG runs are filtered cleanly
+    ev2, _, _ = evaluate_events(
+        gt_df, preds_df, total_recording_hours=0.1, cfg=EventEvalConfig(min_consecutive_fog_windows=2)
+    )
+    assert ev2["false_event_count"] == 0
+    assert ev2["detected_event_count"] == 0
+
+
+def test_hist_gb_estimator_and_complete_profiling() -> None:
+    from fogtrust.models.baseline import ModelConfig, build_estimator
+    from fogtrust.models.predict import profile_model_efficiency
+    from fogtrust.models.train import FittedFoldModel
+
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame({"f1": rng.normal(size=40), "f2": rng.normal(size=40)})
+    X.iloc[0, 0] = np.nan  # hist_gb handles native NaN
+    y = np.array([0, 1] * 20)
+    est = build_estimator(ModelConfig(name="hist_gb", n_estimators=10, max_depth=3, random_state=42))
+    est.fit(X, y)
+    fitted = FittedFoldModel(
+        estimator=est,
+        calibrator=None,
+        decision_threshold=0.5,
+        confidence_margin=0.05,
+        quality_abstention_threshold=55.0,
+        train_duration_seconds=0.1,
+        feature_names=["f1", "f2"],
+    )
+    eff = profile_model_efficiency(fitted, X, n_warmup=2, n_repeats=10)
+    assert eff["mean_numpy_inference_latency_ms"] is not None
+    assert eff["mean_inference_latency_ms"] is not None
+    assert eff["model_size_bytes"] > 0
