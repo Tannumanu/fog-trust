@@ -7,8 +7,37 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+from scipy.stats import wilcoxon
 
 from fogtrust.evaluation.coverage_risk import paired_wilcoxon_comparison
+
+
+def _raw_wilcoxon_p(fold_df_a: pd.DataFrame, fold_df_b: pd.DataFrame, metric_col: str) -> float | None:
+    """Compute unrounded Wilcoxon signed-rank p-value matching paired_wilcoxon_comparison."""
+    if fold_df_a.empty or fold_df_b.empty:
+        return None
+    merged = (
+        fold_df_a[["subjectID", metric_col]]
+        .merge(fold_df_b[["subjectID", metric_col]], on="subjectID", suffixes=("_a", "_b"))
+        .dropna()
+    )
+    if len(merged) < 5:
+        return None
+    a_vals = merged[f"{metric_col}_a"].to_numpy(dtype=float)
+    b_vals = merged[f"{metric_col}_b"].to_numpy(dtype=float)
+    diffs = b_vals - a_vals
+    if bool((abs(diffs) <= 1e-12).all()):
+        return 1.0
+    _, pval = wilcoxon(a_vals, b_vals, zero_method="wilcox")
+    return float(pval)
+
+
+def _fmt_p(raw_p: float | None) -> str:
+    if raw_p is None or pd.isna(raw_p):
+        return "N/A"
+    if raw_p < 1e-4:
+        return f"< 0.0001 ({raw_p:.2e})"
+    return f"{raw_p:.4f}"
 
 _STRAT_SHORT = {
     "strategy_a_observed_only": "A_obs",
@@ -85,8 +114,6 @@ def main() -> None:
                 summary_rows.append(pd.read_csv(mfile))
 
     all_metrics = pd.concat(summary_rows, ignore_index=True) if summary_rows else pd.DataFrame()
-    if not all_metrics.empty:
-        all_metrics.to_csv("results/post_audit_all_metrics.csv", index=False)
 
     c = audit["counts"]
     ts = audit["timestamps"]
@@ -102,11 +129,11 @@ def main() -> None:
         "# FoG-Trust: Post-Audit Experimental Research Report",
         "",
         "> **Research Prototype Notice:** FoG-Trust is an offline academic research prototype for retrospective analysis of public wearable-sensor data (`FoG-STAR`). It is not a medical device, diagnostic tool, or patient-safety service.",
-        "> **Provenance & Audit Status:** Verified against post-audit master (`4cecd20`, `44/44` automated checks, `POST_AUDIT_VERIFICATION_REPORT.md` verdict **PASS**). Pre-audit preliminary outputs are archived separately in `results/archive_pre_audit_v0/`.",
+        "> **Provenance & Audit Status:** Verified against post-audit master (`POST_AUDIT_VERIFICATION_REPORT.md` verdict **PASS**; `44 pytest tests passed; 4 expected warnings.`). Pre-audit preliminary outputs are archived separately in `results/archive_pre_audit_v0/`.",
         "",
         "## Abstract",
         "",
-        f"Wearable Freezing-of-Gait (FoG) monitoring systems operating over Bluetooth Low Energy (BLE) experience both short packet drops and prolonged sensor disconnections. Standard classifiers either emit unflagged predictions despite absent input streams or discard corrupted windows, hiding real-world failure rates behind survivorship bias. We present **FoG-Trust**, a quality-aware evaluation workbench evaluated on the public **FoG-STAR** cohort ($n = {c['subjects']}$ participants with Parkinson's disease, `{audit['schema']['row_count']:,}` synchronized 60 Hz samples across 4 IMUs, `{ep['total_episodes']}` expert-annotated FoG episodes). Auditing the released CSV reveals that timestamps are encoded in seconds (1/60 s = 16.6667 ms) rather than milliseconds as stated in README text, and that all `{m['overall_stream_gap_summary']['total_gap_runs']}` natural `NaN` runs are multi-second macro-outages (`{m['overall_stream_gap_summary']['duration_ms_percentiles']['min']/1000:.2f} s` to `{m['overall_stream_gap_summary']['duration_ms_percentiles']['max']/1000:.2f} s`, `0.0% <= 100 ms`), with strong co-failure between `ankleL` and `back` ($\\phi = {sm['cross_node_phi_correlation']['ankleL']['back']:.3f}$) while `wrist` drops nearly independently ($\\phi = {sm['cross_node_phi_correlation']['ankleL']['wrist']:.3f}$). Under strict 22-subject Leave-One-Subject-Out (LOSO) cross-validation using unified model parameters (`configs/default.yaml`) across a fixed `10,599`-window test universe (`19` post-audit runs), we compare complete-case filtering (`Strategy A`), bounded short-gap recovery (`Strategy B`), calibrated 2D Trust Gating (`Strategy D`), and hierarchical sensor-subset fallback (`Strategy C` / `C+D`). On natural data, fixed `4-IMU Strategy D` significantly improves specificity (`0.9202` vs. `0.8809`, Wilcoxon $p = 0.0012$) and reduces false alerts (`63.68` vs. `79.43` FA/hr, $p = 0.0311$) at `80.68%` coverage (`F1 = 0.7074`, `PR-AUC = 0.6531`), while `HistGB` (`0.29 MB`) reduces single-window classifier inference to `1.89 ms` (`13.74 ms` 4-IMU end-to-end) and achieves `0.7200` F1 / `0.7255` PR-AUC (`107.66` FA/hr). Crucially, under **held-out empirical multi-node dropout replay**, fixed `4-IMU Strategy B` degrades to `0.4517` F1 (`ECE = 0.1120`) and `4-IMU Strategy D` drops to `60.40%` coverage (`29/101` sensor-loss misses), whereas `Hierarchical C+D` eliminates sensor-loss misses (`0/101`), recovering `80.09%` coverage ($p = 0.0033$), `81/101` detected episodes ($p = 0.0033$), and `0.6590` F1 (`111.60` FA/hr).",
+        f"Wearable Freezing-of-Gait (FoG) monitoring systems operating over Bluetooth Low Energy (BLE) experience both short packet drops and prolonged sensor disconnections. Standard classifiers either emit unflagged predictions despite absent input streams or discard corrupted windows, hiding real-world failure rates behind survivorship bias. We present **FoG-Trust**, a quality-aware evaluation workbench evaluated on the public **FoG-STAR** cohort ($n = {c['subjects']}$ participants with Parkinson's disease, `{audit['schema']['row_count']:,}` synchronized 60 Hz samples across 4 IMUs, `{ep['total_episodes']}` expert-annotated FoG episodes). Auditing the released CSV reveals that timestamps are encoded in seconds (1/60 s = 16.6667 ms) rather than milliseconds as stated in README text, and that all `{m['overall_stream_gap_summary']['total_gap_runs']}` natural `NaN` runs are multi-second macro-outages (`{m['overall_stream_gap_summary']['duration_ms_percentiles']['min']/1000:.2f} s` to `{m['overall_stream_gap_summary']['duration_ms_percentiles']['max']/1000:.2f} s`, `0.0% <= 100 ms`), with strong co-failure between `ankleL` and `back` ($\\phi = {sm['cross_node_phi_correlation']['ankleL']['back']:.3f}$) while `wrist` drops nearly independently ($\\phi = {sm['cross_node_phi_correlation']['ankleL']['wrist']:.3f}$). Under strict 22-subject Leave-One-Subject-Out (LOSO) cross-validation using unified model parameters (`configs/default.yaml`) across a fixed `10,599`-window test universe (`19` post-audit runs), we compare complete-case filtering (`Strategy A`), bounded short-gap recovery (`Strategy B`), calibrated 2D Trust Gating (`Strategy D`), and hierarchical sensor-subset fallback (`Strategy C` / `C+D`). On natural data, fixed `4-IMU Strategy D` significantly improves specificity (`0.9202` vs. `0.8809`, Wilcoxon $p = 0.0012$) and reduces false alerts (`63.68` vs. `79.43` FA/hr, $p = 0.0311$) at `80.68%` coverage (`F1 = 0.7074`, `PR-AUC = 0.6531`), while `HistGB` (`0.29 MB`) reduces single-window classifier inference to `1.89 ms` (`13.74 ms` 4-IMU end-to-end) and achieves `0.7200` F1 / `0.7255` PR-AUC (`107.66` FA/hr). Crucially, under **held-out empirical multi-node dropout replay**, fixed `4-IMU Strategy B` degrades to `0.4517` F1 (`ECE = 0.1120`) and `4-IMU Strategy D` drops to `60.40%` coverage (`29/101` sensor-loss misses), whereas `Hierarchical C+D` eliminates sensor-loss-attributed misses (`0/101`, leaving `20/101` model-error-attributed misses with `81/101` episodes detected), recovering `80.09%` coverage ($p = 0.0033$), `0.8020` event recall ($p = 0.0033$), and `0.6590` F1 (`111.60` FA/hr).",
         "",
         "---",
         "",
@@ -310,12 +337,13 @@ def main() -> None:
     for label, df_a, df_b, metrics_tuple in wilcoxon_specs:
         for metric_col in metrics_tuple:
             w = paired_wilcoxon_comparison(df_a, df_b, metric_col=metric_col)
+            raw_p = _raw_wilcoxon_p(df_a, df_b, metric_col=metric_col)
             comp_rows.append(
-                f"| {label} | `{metric_col}` | {w['n_paired']} | {_fmt(w['median_diff_b_minus_a'], 4)} | {_fmt(w['p_value'], 4)} |"
+                f"| {label} | `{metric_col}` | {w['n_paired']} | {_fmt(w['median_diff_b_minus_a'], 4)} | {_fmt_p(raw_p)} |"
             )
     lines.extend(
         [
-            "| Comparison (B minus A) | Metric | Evaluable Subjects | Median $\\Delta$ (B - A) | Wilcoxon $p$ |",
+            "| Paired Comparison | Metric | Evaluable Subjects | Median Paired Difference (First − Second) | Wilcoxon $p$ |",
             "|---|---|---:|---:|---:|",
             *comp_rows,
         ]
@@ -348,12 +376,26 @@ def main() -> None:
             "",
             "## 7. Verified Methodological Interpretations & Threats to Validity",
             "",
-            "1. **Where Hierarchical Routing (`C+D`) Actually Excels:** Under natural FoG-STAR recordings, fixed `4-IMU Strategy D` already achieves higher coverage (`80.68%` vs. `78.43%`, $p=0.5446$ n.s.) with significantly fewer false alerts (`63.68` vs. `93.22` FA/hr, $p=0.0100$). Hierarchical routing demonstrates its core architectural value under **severe multi-node empirical replay and burst failures**, eliminating sensor-loss event misses (`0/101` vs. `29/101`), lifting coverage (`80.09%` vs. `60.40%`, $p=0.0033$) and event recall (`81/101` vs. `43/101`, $p=0.0033$), at the explicit cost of higher reduced-node `FA/hr` (`111.60` vs. `68.27`, $p=0.0111$; Markov 500ms `176.59` vs. `72.21`, $p=0.0000$).",
+            "1. **Where Hierarchical Routing (`C+D`) Actually Excels:** Under natural FoG-STAR recordings, fixed `4-IMU Strategy D` already achieves higher coverage (`80.68%` vs. `78.43%`, $p=0.5446$ n.s.) with significantly fewer false alerts (`63.68` vs. `93.22` FA/hr, $p=0.0100$). Hierarchical routing demonstrates its core architectural value under **severe multi-node empirical replay and burst failures**, eliminating sensor-loss-attributed misses (`0/101` vs. `29/101`, leaving `20/101` model-error-attributed misses with `81/101` episodes detected on Empirical Replay), lifting coverage (`80.09%` vs. `60.40%`, $p=0.0033$) and event recall (`81/101` vs. `43/101`, $p=0.0033$), at the explicit cost of higher reduced-node `FA/hr` (`111.60` vs. `68.27`, $p=0.0111$; Markov 500ms `176.59` vs. `72.21`, $p < 0.0001$, exact `3.34e-06`).",
             "2. **Risk–Coverage (AURC) Mechanics:** Stage 1 AURC cleanly separates ranking policies (`A=0.2008`, `B=0.0852`, `D=0.0903` RF; identical to `5_Reliability_Results.py` to 4 decimals). Blending completeness score (`100.0` across `84.8%` of natural windows) 50/50 with calibrated confidence in `trust_2d` slightly dilutes pure confidence ranking (`0.0903` vs. `0.0852`) when RF already handles minor missingness well. In natural Hierarchical routing (`C` vs. `C+D`), `99.97%` (`10,596/10,599`) of routed windows have `tier_quality_score = 100.0`, producing equal rank order (`0.1092`), whereas Markov 500ms bursts (`42.61%` at `100.0`) separate them (`0.1632` vs. `0.1647`).",
             "3. **Why Ambiguity Abstention Raises `FA/hr` on Noisy Models:** When noisy models (`LogReg`, `back_only`, `Hierarchical Markov 500ms`) produce prolonged false-positive episodes, abstaining borderline intermediate frames splits one long false event across `> 2,000 ms` gaps into disjoint false alerts (`259 -> 269` on Hierarchical Markov 500ms `C -> C+D`). Adding event persistence (`min_consecutive_fog_windows=2`) reduces RF Strategy D false alerts from `63.68` to `45.30` FA/hr while shifting median causal delay from `783.3 ms` to `983.3 ms` and event recall from `0.7723` to `0.7228`.",
             "4. **Edge Compute Feasibility (`HistGB` vs. `<10 ms` End-to-End Target):** `HistGB` (`0.29 MB`) reduces single-window NumPy classifier inference to `1.889 ms` (`6.4x` faster and `18.8x` smaller than RF's `12.000 ms` / `5.50 MB`) with strong pooled accuracy (`F1=0.7200`, `PR-AUC=0.7255`, `87/101` events, higher `FA/hr=107.66`). However, **no 4-IMU pipeline satisfies `<10 ms` end-to-end latency** (`10.19–22.84 ms` on CPU) because 24-channel `extract_window_features` + `score_windows` takes `9.29–14.57 ms`. Sub-10 ms end-to-end execution with 3-channel single-sensor `HistGB` (where `ankleL_gyro` extraction takes `3.278 ms`) remains a plausible hypothesis requiring direct future benchmarking.",
             "5. **Platt Calibration Nuances:** Grouped Platt sigmoid scaling markedly improves `LogisticRegression` Brier (`0.1781 -> 0.1519`, ECE `0.1458 -> 0.0963`) and modestly improves `HistGB` (`0.1113 -> 0.1108`, ECE `0.0323 -> 0.0280`), while slightly lowering RF ECE (`0.0298 -> 0.0224`) at slightly higher Brier (`0.1140 -> 0.1168`) because `balanced_subsample` RF is already near-calibrated.",
-            "6. **Cohort, `ankleR_only`, & Clinical Limitations:** `ankleR_only D` achieves the highest pooled window F1 (`0.7597`), yet participant-level comparison vs. `4-IMU D` is non-significant (`n=16`, `+0.0163`, $p=0.3942$) and raises `FA/hr` (`105.04` vs. `63.68`, $p=0.0176`). All clinical Spearman correlations (`n=15–22`) are post-hoc exploratory findings without multiplicity correction; `6` of `22` participants lack FoG episodes; and 22-subject LOSO is distinct from the original FoG-STAR 11/5/6 protocol.",
+            "6. **Cohort, `ankleR_only`, & Clinical Limitations:** `ankleR_only D` achieves the highest pooled window F1 (`0.7597`), yet participant-level comparison vs. `4-IMU D` is non-significant (`n=16`, `+0.0163`, $p=0.3942$) and raises `FA/hr` (`105.04` vs. `63.68`, $p=0.0176$). All clinical Spearman correlations (`n=15–22`) are post-hoc exploratory findings without multiplicity correction; `6` of `22` participants lack FoG episodes; and 22-subject LOSO is distinct from the original FoG-STAR 11/5/6 protocol.",
+            "",
+            "---",
+            "",
+            "## 8. References (Verified Project Sources Only)",
+            "",
+            "1. Borzì, L., Demrozi, F., Bacchin, R. A., Turetta, C., Tebaldi, M., Sigcha, L., Zolfaghari, S., Rinaldi, D., Fazzina, G., Balestro, G., Picelli, A., Pravadelli, G., Olmo, G., Tamburin, S., Lopiano, L., & Artusi, C. A. (2026). A multi-level annotated sensor dataset of gait freezing manifestations and severity in Parkinson's disease. *Scientific Data*, 13, 305. DOI: `10.1038/s41597-026-06645-1`. Dataset: Zenodo record `17838806` (DOI: `10.5281/zenodo.17838806`). Reference code: `https://github.com/CristianTuretta/FoG-STAR`. `[VERIFY FULL TEXT: check paper <100 ms gap stats & 11/5/6 split details]`.",
+            "2. Borzì, L., Demrozi, F., Bacchin, R. A., Turetta, C., Sigcha, L., et al. (2025). Freezing of gait detection: The effect of sensor type, position, activities, datasets, and machine learning model. *Journal of Parkinson's Disease*, 15(1), 163–181. `[VERIFY DOI & FULL TEXT: cited via FoG-STAR README.txt]`.",
+            "3. Demrozi, F., Turetta, C., Kindt, P. H., Chiarani, F., Bacchin, R. A., Valè, N., Pascucci, F., Cesari, P., Smania, N., Tamburin, S., & Pravadelli, G. (2023). A Low-Cost Wireless Body Area Network for Human Activity Recognition in Healthy Life and Medical Applications. *IEEE Transactions on Emerging Topics in Computing*, 11(4), 839–850. DOI: `10.1109/TETC.2023.3274189`.",
+            "4. Bächlin, M., Plotnik, M., Roggen, D., Maidan, I., Hausdorff, J. M., Giladi, N., & Tröster, G. (2010). Wearable Assistant for Parkinson's Disease Patients With the Freezing of Gait Symptom. *IEEE Transactions on Information Technology in Biomedicine*, 14(2), 436–446. DOI: `10.1109/TITB.2009.2036165`.",
+            "5. Soumma, S. B., Alam, S. M. R., Mahi, R., Mahi, U. N., Mamun, A., Mostafavi, S. M., & Ghasemzadeh, H. (2025). Freezing of Gait Detection Using Gramian Angular Fields and Federated Learning from Wearable Sensors. *47th Annual International Conference of the IEEE EMBS*. PMID: `41336735`; `arXiv:2411.11764`. `[VERIFY FULL TEXT: check exact datasets and dropout protocol]`.",
+            "6. Cheng, Q., et al. (2026). Explainable deep learning for freezing-of-gait detection from wearable accelerometry: a leakage-controlled cross-dataset external validation study. *Scientific Reports*. DOI: `10.1038/s41598-026-81436-7`. `[VERIFY FULL TEXT: check full author list, calibration metrics, & datasets]`.",
+            "7. Geifman, Y., & El-Yaniv, R. (2017). Selective Classification for Deep Neural Networks. *Advances in Neural Information Processing Systems (NeurIPS 2017)*. `arXiv:1705.08500`. `[VERIFY PUBLISHER PAGES / DOI]`.",
+            "8. Platt, J. C. (1999/2000). Probabilistic Outputs for Support Vector Machines and Comparisons to Regularized Likelihood Methods. In *Advances in Large Margin Classifiers*, MIT Press. `[VERIFY ISBN / PAGE RANGE / DOI]`.",
+            "9. Guo, C., Pleiss, G., Sun, Y., & Weinberger, K. Q. (2017). On Calibration of Modern Neural Networks. *Proceedings of the 34th International Conference on Machine Learning (ICML 2017)*, PMLR 70 (`https://proceedings.mlr.press/v70/guo17a.html`). `[VERIFY PAGE RANGE]`.",
             "",
         ]
     )
@@ -362,32 +404,29 @@ def main() -> None:
     out_path.write_text("\n".join(lines), encoding="utf-8")
     print(f"[OK] Generated {out_path} ({len(all_metrics)} strategy rows included).")
 
-    # Concise 1-page supervisor summary strictly aligned with Section 4 guardrails
+    # Concise 1-page supervisor summary strictly aligned with Section 4 guardrails & 1-page print budget
     brief_lines = [
-        "# FoG-Trust — 1-Page Research Summary for Prospective Supervisors",
+        "# FoG-Trust — Supervisor Research Summary",
         "",
-        "> **Scope Disclaimer:** Retrospective offline research prototype analyzing the public FoG-STAR dataset; not a clinical or diagnostic device.",
-        "> **Verification:** Post-audit verified across 22 participant-disjoint LOSO folds (`POST_AUDIT_VERIFICATION_REPORT.md`: **PASS**, `44/44` automated checks).",
+        "> **Scope:** Offline research prototype on public `FoG-STAR` data; not a clinical/diagnostic device.",
+        "> **Audit (`POST_AUDIT_VERIFICATION_REPORT.md`):** **PASS** (44 pytest tests passed; 4 expected warnings).",
         "",
-        "## Core Problem",
-        "Wearable Freezing-of-Gait (FoG) detectors operating over wireless Bluetooth Low Energy (BLE) experience both sub-second packet drops and prolonged node disconnections. Standard classifiers assume complete inputs or silently extrapolate across missing intervals—emitting confident `NO_FOG` decisions even when body-worn sensors drop out.",
+        "## Problem & FoG-STAR Audit (n = 22, 329,027 samples, 101 episodes)",
+        "- **Failure Gap:** Standard classifiers extrapolate across BLE outages or drop bad frames; FoG-Trust pairs empirical outage replay with calibrated 2D abstention and fallback.",
+        f"- **Dataset Audit:** CSV timestamps use **seconds** (`60.0 Hz`, not `ms` per README); all `177` `NaN` runs are multi-second macro-outages (`10.52–77.62 s`, `0% <= 100 ms`), with `ankleL–back` co-drop ($\\phi={sm['cross_node_phi_correlation']['ankleL']['back']:.3f}$) vs. independent `wrist` ($\\phi={sm['cross_node_phi_correlation']['ankleL']['wrist']:.3f}$) and `0%` 4-node loss.",
         "",
-        "## Empirical Discovery from FoG-STAR Audit (n = 22, 329,027 samples, 101 episodes)",
-        "- **Timestamp & Schema Audit:** Released `sensor_data.csv` encodes timestamps in **seconds** (`1/60 s`, `60.0 Hz`) rather than milliseconds as stated in README documentation; all `177` natural `NaN` runs are multi-second macro-outages (`10.52–77.62 s`, `0.0% <= 100 ms`).",
-        f"- **Cross-Node Failure Physics:** `ankleL` and `back` exhibit strong co-failure ($\\phi = {sm['cross_node_phi_correlation']['ankleL']['back']:.3f}$), whereas `wrist` drops independently ($\\phi = {sm['cross_node_phi_correlation']['ankleL']['wrist']:.3f}$). `0.0%` of samples lose all 4 IMUs simultaneously.",
+        "## Architecture & Leakage-Controlled Protocol",
+        "1. **Strict 22-LOSO (`10,599` windows, `2.0 s`/`0.5 s`):** Train-only scaling, imputation, Platt, & gates.",
+        "2. **2D Trust Gate & Delay:** Outputs `TRUSTED PREDICTION`, `ABSTAINED — SENSOR DROPOUT`, or `ABSTAINED — AMBIGUOUS MOTION`; `AURC` & causal lag (`window_end_ms - gt_start_ms`, `383.3–1083.3 ms`).",
+        "3. **Hierarchical Fallback (`C`/`C+D`):** Routes 7 trained IMU tiers (`All 4` to `wrist`), bridges bounded `UNCERTAIN_GAP`s, & splits *Model Error* vs. *Sensor Loss* across *Shuffling*, *Trembling*, *Akinesia*.",
         "",
-        "## Architecture & Verified Protocol",
-        "1. **Strict 22-Subject LOSO Cross-Validation:** Zero subject leakage across `10,599` fixed test windows (`2.0 s` windows, `0.5 s` stride); imputation, scaling, grouped Platt calibration, and thresholds fit strictly on training participants.",
-        "2. **Two-Dimensional Trust Gate:** Separates `TRUSTED PREDICTION`, `ABSTAINED — SENSOR DROPOUT`, and `ABSTAINED — AMBIGUOUS MOTION`, evaluated via Risk–Coverage curves (AURC) and strictly causal episode detection latency (`383.3–1083.3 ms`).",
-        "3. **Hierarchical Sensor-Subset Routing (`C` / `C+D`):** Dynamically routes across 7 trained IMU configurations ordered by empirical availability (`All 4` -> `Ankles+Back` -> `Dual-Ankle` -> `ankleR` -> `ankleL` -> `back` -> `wrist`), with test-only synthetic Markov (`100–1000 ms`) and held-out-excluded empirical replay stress tests.",
-        "4. **Three-State Episode Attribution:** Bridges `FOG -> UNCERTAIN_GAP -> FOG` across bounded interruptions without false episode splitting, attributing misses to *Model Error* vs. *Sensor Loss* across *Shuffling*, *Trembling*, and *Akinesia*.",
+        "## Key Post-Audit Findings (`configs/default.yaml`, `n <= 22` caution)",
+        "- **Stage 1 Gate (`RF`, `4-IMU`):** `D` raises F1 (`0.6424->0.7074`), PR-AUC (`0.6287->0.6531`), and Spec (`0.8809->0.9202`, $p=0.0012$), cutting `FA/hr` (`79.43->63.68`, $p=0.0311$) at `80.68%` cov (`78/101` vs. `88/101` `B`; `k=2` `FA/hr=45.30`).",
+        "- **Efficiency vs. `<10 ms` (`HistGB`, `0.29 MB`):** `1.89 ms` model (`6.4x` faster, `18.8x` smaller vs. RF `12.00 ms`/`5.50 MB`; `F1=0.7200`, `PR-AUC=0.7255`, `FA/hr=107.66`), yet 24-ch features keep 4-IMU CPU E2E at `13.74 ms` (`>10 ms`).",
+        "- **Multi-Node Rescue:** Clean `4-IMU D` beats/matches `C+D` (`80.68%` vs. `78.43%`, $p=0.5446$; `63.68` vs. `93.22` FA/hr, $p=0.0100$). On **held-out empirical replay** (`32.59%` miss), `A` (`9.43%`), `B` (`F1=0.4517, ECE=0.1120`), & `4-IMU D` (`60.40%`, `29/101` sensor-loss misses) fall, whereas **`C+D` has `0/101` sensor-loss-attributed misses (`20/101` model-error misses; `81/101` detected)**, recovering `80.09%` cov ($p=0.0033$) & `F1=0.6590` (`111.60` FA/hr, $p=0.0111$).",
+        "- **Burst Stress & Scope (`Markov 100 ms`, `26.44%` miss):** `A` collapses (`0%`), `B` keeps `98.02%` (`89/101`), `D` keeps `F1=0.7043` (`73.29%`). `ankleR_only D` (`F1=0.7597`) is n.s. vs. `4-IMU D` ($p=0.3942$; `105.04` FA/hr, $p=0.0176$); 22-LOSO (`n=16` FoG) != `11/5/6`.",
         "",
-        "## Key Post-Audit Experimental Findings (`configs/default.yaml`: RF 150 trees; HistGB 60 iters)",
-        "- **Natural Stage 1 Trust Gate (`RF`, `all_4_imus`):** Strategy `D` lifts F1 (`0.6424 -> 0.7074`), PR-AUC (`0.6287 -> 0.6531`), and specificity (`0.8809 -> 0.9202`, $p=0.0012$) while cutting false alerts (`79.43 -> 63.68` FA/hr, Wilcoxon $p=0.0311$, `n=22`) at `80.68%` coverage (`78/101` events vs. `88/101` for `B`; `k=2` persistence further lowers `FA/hr` to `45.30`).",
-        "- **Compact Edge Inference (`HistGB`, `0.29 MB`):** `HistGB` (`60` iters) reaches **`1.89 ms`** NumPy classifier inference (`6.4x` faster, `18.8x` smaller than RF's `12.00 ms` / `5.50 MB`) with `0.7200` F1 / `0.7255` PR-AUC / `87/101` events (`D`, higher `FA/hr=107.66`). End-to-end 4-IMU CPU latency remains `13.74 ms` (`11.85 ms` 24-ch feature extraction), motivating future sub-10 ms single-sensor `HistGB` benchmarks.",
-        "- **Why Hierarchical Routing (`C+D`) Matters Under Severe Multi-Node Loss:** On clean natural data, fixed `4-IMU D` matches or outperforms Hierarchical `C+D` (`80.68%` vs. `78.43%` coverage, $p=0.5446$ n.s.; `63.68` vs. `93.22` FA/hr, $p=0.0100$). Under **held-out empirical multi-node dropout replay** (`32.59%` missing), monolithic Strategy `A` collapses (`9.43%` cov), Strategy `B` degrades (`F1=0.4517`, `ECE=0.1120`), and monolithic `D` loses `29/101` events (`60.40%` cov, `F1=0.5987`), whereas **Hierarchical `C+D` eliminates sensor-loss misses (`0/101`)**, recovering `80.09%` coverage ($p=0.0033$), `81/101` events ($p=0.0033$), and `F1=0.6590` (`111.60` FA/hr, $p=0.0111$).",
-        "- **Controlled Short-Burst Stress (`Markov 100 ms`, `26.44%` missing):** Naive complete-case `Strategy A` drops to `0.00%` coverage (`0/101`), while `Strategy B` preserves `98.02%` coverage (`89/101`) and `Strategy D` retains `F1=0.7043` (`73.29%` cov, `69/101`).",
-        "- **Single-Sensor & Scope Caveats:** `ankleR_only D` attains highest pooled window F1 (`0.7597`, non-sig vs. `4-IMU D` $p=0.3942$, higher `FA/hr=105.04`, $p=0.0176$); `22`-subject LOSO (`n=16` symptomatic) is distinct from the original FoG-STAR `11/5/6` split.",
+        "**Sources:** Borzì et al. (2026) *Sci. Data* 13:305 (`10.1038/s41597-026-06645-1`; Zenodo `17838806`); Demrozi et al. (2023) *IEEE TETC* (`10.1109/TETC.2023.3274189`); Bächlin et al. (2010) *IEEE TITB* (`10.1109/TITB.2009.2036165`); Geifman & El-Yaniv (2017, `arXiv:1705.08500`).",
     ]
     Path("docs/supervisor_one_pager.md").write_text("\n".join(brief_lines) + "\n", encoding="utf-8")
     print("[OK] Generated docs/supervisor_one_pager.md.")
