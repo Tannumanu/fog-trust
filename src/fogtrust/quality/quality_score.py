@@ -73,6 +73,7 @@ def score_windows(
                 "longest_gap_samples",
                 "longest_gap_ms",
                 "usable_channel_count",
+                "enough_usable_channels",
                 "available_imu_count",
                 "sensor_quality_score",
                 "sensor_quality_state",
@@ -130,6 +131,7 @@ def score_windows(
     states[is_insufficient] = QUALITY_INSUFFICIENT
 
     result = avail_df.copy()
+    result["enough_usable_channels"] = enough_channels.astype(bool)
     result["raw_missing_fraction"] = np.round(raw_missing_frac, 4)
     result["missing_fraction"] = np.round(effective_missing_frac, 4)
     result["interpolated_fraction"] = np.round(interp_frac, 4)

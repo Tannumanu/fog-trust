@@ -31,6 +31,7 @@ class StrategySpec:
     enable_confidence_gate: bool = False
     quality_threshold_override: float | None = None
     confidence_margin_override: float | None = None
+    ranking_mode: str = "trust_2d"
 
 
 STRATEGY_A_OBSERVED_ONLY = StrategySpec(
@@ -40,6 +41,7 @@ STRATEGY_A_OBSERVED_ONLY = StrategySpec(
     require_raw_completeness=True,
     enable_quality_gate=True,
     enable_confidence_gate=False,
+    ranking_mode="quality_only",
 )
 
 STRATEGY_B_SHORT_GAP_INTERP = StrategySpec(
@@ -49,6 +51,7 @@ STRATEGY_B_SHORT_GAP_INTERP = StrategySpec(
     require_raw_completeness=False,
     enable_quality_gate=False,
     enable_confidence_gate=False,
+    ranking_mode="confidence_only",
 )
 
 STRATEGY_D_TRUST_GATE = StrategySpec(
@@ -58,6 +61,7 @@ STRATEGY_D_TRUST_GATE = StrategySpec(
     require_raw_completeness=False,
     enable_quality_gate=True,
     enable_confidence_gate=True,
+    ranking_mode="trust_2d",
 )
 
 
@@ -89,18 +93,32 @@ def apply_strategy_predictions(
 
     labels = np.empty(n, dtype=object)
     reasons = np.full(n, REASON_NONE, dtype=object)
+    unmasked_probs = probs.astype(np.float64, copy=True)
     out_probs = probs.astype(np.float64, copy=True)
     y_pred_binary = np.full(n, -1, dtype=np.int64)  # -1 marks abstention
 
-    # Baseline check: if zero channels are usable at all, cannot predict physically
+    # Baseline check: if zero channels are usable or probability is invalid/unrouted
     zero_signal = usable_ch == 0
+    invalid_prob = ~np.isfinite(probs)
+    has_min_ch = (
+        quality_df["enough_usable_channels"].to_numpy(dtype=bool)
+        if "enough_usable_channels" in quality_df.columns
+        else ~zero_signal
+    )
 
     if strategy.require_raw_completeness:
-        dropout_mask = (raw_miss > 0.0) | (q_states == QUALITY_INSUFFICIENT) | zero_signal
+        dropout_mask = (
+            (raw_miss > 0.0)
+            | (q_states == QUALITY_INSUFFICIENT)
+            | (~has_min_ch)
+            | zero_signal
+            | invalid_prob
+        )
     elif strategy.enable_quality_gate:
-        dropout_mask = (q_scores < q_thr) | (q_states == QUALITY_INSUFFICIENT) | zero_signal
+        # Respect tunable fold-calibrated quality threshold without hardcoded 55.0 override
+        dropout_mask = (q_scores < q_thr) | (~has_min_ch) | zero_signal | invalid_prob
     else:
-        dropout_mask = zero_signal
+        dropout_mask = zero_signal | invalid_prob
 
     if strategy.enable_confidence_gate:
         ambiguous_mask = (~dropout_mask) & (np.abs(probs - decision_threshold) < c_margin)
@@ -129,6 +147,11 @@ def apply_strategy_predictions(
             "predicted_label": labels,
             "y_pred": y_pred_binary,
             "predicted_probability": out_probs,
+            "unmasked_probability": unmasked_probs,
+            "decision_threshold": np.full(n, float(decision_threshold), dtype=np.float64),
+            "quality_threshold": np.full(n, float(q_thr), dtype=np.float64),
+            "confidence_margin": np.full(n, float(c_margin), dtype=np.float64),
+            "dropout_abstained": dropout_mask.astype(bool),
             "abstention_reason": reasons,
             "is_abstained": (~trusted_mask),
             "handling_strategy": strategy.name,

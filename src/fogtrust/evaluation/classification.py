@@ -8,6 +8,7 @@ import numpy as np
 from sklearn.metrics import (
     average_precision_score,
     balanced_accuracy_score,
+    brier_score_loss,
     confusion_matrix,
     f1_score,
     precision_score,
@@ -16,11 +17,49 @@ from sklearn.metrics import (
 )
 
 
+def _compute_ece(y_true: np.ndarray, probs: np.ndarray, n_bins: int = 10) -> float:
+    """Compute equal-width 10-bin Expected Calibration Error (ECE)."""
+    if len(y_true) == 0:
+        return 0.0
+    bin_edges = np.linspace(0.0, 1.0, n_bins + 1)
+    ece = 0.0
+    n = float(len(y_true))
+    for i in range(n_bins):
+        lo, hi = bin_edges[i], bin_edges[i + 1]
+        if i == n_bins - 1:
+            mask = (probs >= lo) & (probs <= hi)
+        else:
+            mask = (probs >= lo) & (probs < hi)
+        cnt = int(np.sum(mask))
+        if cnt > 0:
+            acc = float(np.mean(y_true[mask]))
+            conf = float(np.mean(probs[mask]))
+            ece += (cnt / n) * abs(acc - conf)
+    return round(float(ece), 4)
+
+
+def _safe_prob_calibration_metrics(
+    yt: np.ndarray,
+    prob_arr: np.ndarray | None,
+    covered: np.ndarray,
+) -> tuple[float | None, float | None]:
+    if prob_arr is None or len(yt) == 0:
+        return None, None
+    p_cov = np.asarray(prob_arr[covered], dtype=np.float64)
+    if not np.all(np.isfinite(p_cov)):
+        return None, None
+    p_clip = np.clip(p_cov, 0.0, 1.0)
+    brier = round(float(brier_score_loss(yt, p_clip)), 4)
+    ece = _compute_ece(yt, p_clip, n_bins=10)
+    return brier, ece
+
+
 def compute_window_metrics(
     y_true: np.ndarray,
     y_pred: np.ndarray,
     y_prob: np.ndarray | None = None,
     is_abstained: np.ndarray | None = None,
+    y_raw_prob: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """Compute selective (covered) and full-universe window metrics safely.
 
@@ -58,6 +97,10 @@ def compute_window_metrics(
             "selective_error": None,
             "pr_auc": None,
             "auroc": None,
+            "brier_score": None,
+            "ece": None,
+            "raw_brier_score": None,
+            "raw_ece": None,
             "full_universe_recall": 0.0 if pos_total > 0 else None,
             "tn": 0,
             "fp": 0,
@@ -70,6 +113,9 @@ def compute_window_metrics(
     yp = y_pred[covered].astype(int)
     pos_cov = int(np.sum(yt == 1))
     neg_cov = int(np.sum(yt == 0))
+
+    brier_score, ece = _safe_prob_calibration_metrics(yt, y_prob, covered)
+    raw_brier_score, raw_ece = _safe_prob_calibration_metrics(yt, y_raw_prob, covered)
 
     cm = confusion_matrix(yt, yp, labels=[0, 1])
     tn, fp, fn, tp = (int(cm[0, 0]), int(cm[0, 1]), int(cm[1, 0]), int(cm[1, 1]))
@@ -102,6 +148,10 @@ def compute_window_metrics(
             "selective_error": selective_error,
             "pr_auc": None,
             "auroc": None,
+            "brier_score": brier_score,
+            "ece": ece,
+            "raw_brier_score": raw_brier_score,
+            "raw_ece": raw_ece,
             "full_universe_recall": full_universe_recall,
             "tn": tn,
             "fp": fp,
@@ -141,6 +191,10 @@ def compute_window_metrics(
         "selective_error": selective_error,
         "pr_auc": pr_auc,
         "auroc": auroc,
+        "brier_score": brier_score,
+        "ece": ece,
+        "raw_brier_score": raw_brier_score,
+        "raw_ece": raw_ece,
         "full_universe_recall": full_universe_recall,
         "tn": tn,
         "fp": fp,

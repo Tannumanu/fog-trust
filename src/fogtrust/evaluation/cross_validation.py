@@ -11,7 +11,11 @@ from sklearn.model_selection import LeaveOneGroupOut
 
 from fogtrust.features.extract import extract_window_features
 from fogtrust.models.baseline import ModelConfig
-from fogtrust.models.predict import predict_calibrated_probabilities, profile_model_efficiency
+from fogtrust.models.predict import (
+    predict_calibrated_probabilities,
+    predict_raw_and_calibrated_probabilities,
+    profile_model_efficiency,
+)
 from fogtrust.models.train import FittedFoldModel, fit_fold_model
 from fogtrust.preprocessing.imputation import bounded_short_gap_interpolate
 from fogtrust.preprocessing.windowing import WindowDataset, WindowSpec, build_windows
@@ -170,7 +174,9 @@ def run_loso_experiment(
     n_folds = len(unique_subjects)
 
     oof_probs_interp = np.full(len(y), np.nan, dtype=np.float64)
+    oof_raw_interp = np.full(len(y), np.nan, dtype=np.float64)
     oof_probs_no_interp = np.full(len(y), np.nan, dtype=np.float64)
+    oof_raw_no_interp = np.full(len(y), np.nan, dtype=np.float64)
     fold_ids = np.full(len(y), -1, dtype=np.int64)
     fold_decision_thr = np.full(len(y), 0.5, dtype=np.float64)
     fold_quality_thr = np.full(len(y), qcfg.insufficient_score_threshold, dtype=np.float64)
@@ -202,7 +208,9 @@ def run_loso_experiment(
             enable_calibration=enable_calibration,
             tune_thresholds=tune_thresholds,
         )
-        oof_probs_interp[test_idx] = predict_calibrated_probabilities(fitted_interp, X_df.iloc[test_idx])
+        raw_i, cal_i = predict_raw_and_calibrated_probabilities(fitted_interp, X_df.iloc[test_idx])
+        oof_raw_interp[test_idx] = raw_i
+        oof_probs_interp[test_idx] = cal_i
         train_durations.append(fitted_interp.train_duration_seconds)
 
         if representative_model is None and not fitted_interp.is_single_class_train:
@@ -221,10 +229,13 @@ def run_loso_experiment(
                 enable_calibration=enable_calibration,
                 tune_thresholds=tune_thresholds,
             )
-            oof_probs_no_interp[test_idx] = predict_calibrated_probabilities(
+            raw_ni, cal_ni = predict_raw_and_calibrated_probabilities(
                 fitted_no_interp, X_no_interp.iloc[test_idx]
             )
+            oof_raw_no_interp[test_idx] = raw_ni
+            oof_probs_no_interp[test_idx] = cal_ni
         else:
+            oof_raw_no_interp[test_idx] = oof_raw_interp[test_idx]
             oof_probs_no_interp[test_idx] = oof_probs_interp[test_idx]
 
         fold_ids[test_idx] = held_out_subject
@@ -271,6 +282,7 @@ def run_loso_experiment(
 
     for strat in strat_list:
         probs_vec = oof_probs_interp if strat.use_short_gap_interpolation else oof_probs_no_interp
+        raw_probs_vec = oof_raw_interp if strat.use_short_gap_interpolation else oof_raw_no_interp
         q_source = quality_df if strat.use_short_gap_interpolation else q_no_interp
         w_source = wdata if strat.use_short_gap_interpolation else wdata_no_interp
 
@@ -326,18 +338,20 @@ def run_loso_experiment(
             ],
             axis=1,
         )
+        full_pred_df["raw_uncalibrated_probability"] = raw_probs_vec
         full_pred_df["model_name"] = mcfg.name
         full_pred_df["sensor_config"] = sensor_config_name
         full_pred_df["fold_id"] = fold_ids
 
         predictions_by_strategy[strat.name] = full_pred_df
 
-        # Pooled out-of-fold classification metrics
+        # Pooled out-of-fold classification metrics (including Brier & ECE raw vs calibrated)
         pooled = compute_window_metrics(
             y_true=y,
             y_pred=full_pred_df["y_pred"].to_numpy(dtype=np.int64),
             y_prob=full_pred_df["predicted_probability"].to_numpy(dtype=np.float64),
             is_abstained=full_pred_df["is_abstained"].to_numpy(dtype=bool),
+            y_raw_prob=full_pred_df["raw_uncalibrated_probability"].to_numpy(dtype=np.float64),
         )
         pooled["abstained_sensor_dropout_count"] = int(
             (full_pred_df["abstention_reason"] == "SENSOR_DROPOUT").sum()
@@ -346,13 +360,16 @@ def run_loso_experiment(
             (full_pred_df["abstention_reason"] == "AMBIGUOUS_MOTION").sum()
         )
 
-        # Risk-Coverage & AURC using fold-calibrated probabilities & quality
+        # Strategy-specific Risk-Coverage & AURC using per-window fold thresholds & unmasked probs
         rc_df, aurc = compute_risk_coverage_curve(
             y_true=y,
-            probs=probs_vec,
+            probs=full_pred_df["unmasked_probability"].to_numpy(dtype=np.float64),
             quality_scores=q_source["sensor_quality_score"].to_numpy(dtype=np.float64),
             quality_states=q_source["sensor_quality_state"].to_numpy(),
-            decision_threshold=float(np.median(fold_decision_thr)),
+            decision_threshold=full_pred_df["decision_threshold"].to_numpy(dtype=np.float64),
+            ranking_mode=strat.ranking_mode,
+            quality_gate_reject_mask=full_pred_df["dropout_abstained"].to_numpy(dtype=bool),
+            raw_missing_fraction=q_source["raw_missing_fraction"].to_numpy(dtype=np.float64),
         )
         pooled["aurc"] = aurc
         risk_coverage_by_strategy[strat.name] = (rc_df, aurc)
@@ -368,6 +385,7 @@ def run_loso_experiment(
                 y_pred=s_df["y_pred"].to_numpy(dtype=np.int64),
                 y_prob=s_df["predicted_probability"].to_numpy(dtype=np.float64),
                 is_abstained=s_df["is_abstained"].to_numpy(dtype=bool),
+                y_raw_prob=s_df["raw_uncalibrated_probability"].to_numpy(dtype=np.float64),
             )
             s_gt_eps = gt_episodes[gt_episodes["subjectID"] == s_id]
             s_hours = float((df_raw["subjectID"] == s_id).sum()) / (wspec.expected_hz * 3600.0)

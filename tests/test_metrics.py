@@ -173,3 +173,80 @@ def test_risk_coverage_curve_bounds() -> None:
     rc_df, aurc = compute_risk_coverage_curve(y, p, q)
     assert not rc_df.empty
     assert 0.0 <= aurc <= 1.0
+
+
+def test_quality_gate_respects_tuned_threshold_below_55_and_structural_min() -> None:
+    probs = np.array([0.85, 0.85, 0.85])
+    qdf = pd.DataFrame(
+        {
+            "sensor_quality_score": [48.0, 40.0, 90.0],
+            "sensor_quality_state": ["INSUFFICIENT", "INSUFFICIENT", "GOOD"],
+            "raw_missing_fraction": [0.25, 0.35, 0.0],
+            "usable_channel_count": [10, 10, 4],
+            "enough_usable_channels": [True, True, False],
+        }
+    )
+    out_45 = apply_strategy_predictions(
+        probs=probs,
+        quality_df=qdf,
+        strategy=STRATEGY_D_TRUST_GATE,
+        decision_threshold=0.50,
+        quality_threshold=45.0,
+        confidence_margin=0.05,
+    )
+    assert out_45.loc[0, "predicted_label"] == PRED_FOG
+    assert out_45.loc[1, "predicted_label"] == PRED_ABSTAIN_DROPOUT
+    assert out_45.loc[2, "predicted_label"] == PRED_ABSTAIN_DROPOUT
+
+    out_55 = apply_strategy_predictions(
+        probs=probs,
+        quality_df=qdf,
+        strategy=STRATEGY_D_TRUST_GATE,
+        decision_threshold=0.50,
+        quality_threshold=55.0,
+        confidence_margin=0.05,
+    )
+    assert out_55.loc[0, "predicted_label"] == PRED_ABSTAIN_DROPOUT
+    assert out_55.loc[1, "predicted_label"] == PRED_ABSTAIN_DROPOUT
+
+
+def test_risk_coverage_strategy_ranking_and_per_window_thresholds() -> None:
+    y = np.array([0, 1, 0, 1, 0, 1, 0, 1, 0, 1])
+    # Index 0 is an overconfident low-quality false positive (p=0.98, q=25, y=0)
+    probs = np.array([0.98, 0.80, 0.20, 0.82, 0.18, 0.78, 0.22, 0.85, 0.15, 0.76])
+    q = np.array([25.0, 95.0, 95.0, 95.0, 95.0, 95.0, 95.0, 95.0, 95.0, 95.0])
+    thrs = np.array([0.50] * 10)
+
+    _, aurc_conf = compute_risk_coverage_curve(
+        y, probs, q, decision_threshold=thrs, ranking_mode="confidence_only"
+    )
+    _, aurc_2d = compute_risk_coverage_curve(
+        y,
+        probs,
+        q,
+        decision_threshold=thrs,
+        ranking_mode="trust_2d",
+        quality_gate_reject_mask=(q < 55.0),
+    )
+    assert aurc_2d < aurc_conf
+
+    # Per-window threshold array shifts prediction outcome relative to 0.50
+    high_thr = np.array([0.99] + [0.50] * 9)
+    _, aurc_high_thr = compute_risk_coverage_curve(
+        y, probs, q, decision_threshold=high_thr, ranking_mode="confidence_only"
+    )
+    assert aurc_high_thr == 0.0
+
+
+def test_window_metrics_include_brier_and_ece_raw_vs_calibrated() -> None:
+    y_true = np.array([0, 0, 1, 1, 0, 1])
+    y_pred = np.array([0, 0, 1, 1, 0, 1])
+    cal_p = np.array([0.05, 0.10, 0.90, 0.95, 0.15, 0.85])
+    raw_p = np.array([0.40, 0.45, 0.55, 0.60, 0.42, 0.58])
+    m = compute_window_metrics(y_true, y_pred, y_prob=cal_p, y_raw_prob=raw_p)
+    assert m["brier_score"] is not None
+    assert m["ece"] is not None
+    assert m["raw_brier_score"] is not None
+    assert m["raw_ece"] is not None
+    assert m["brier_score"] < m["raw_brier_score"]
+    assert m["ece"] < m["raw_ece"]

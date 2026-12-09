@@ -16,33 +16,61 @@ def compute_risk_coverage_curve(
     probs: np.ndarray,
     quality_scores: np.ndarray,
     quality_states: np.ndarray | None = None,
-    decision_threshold: float = 0.5,
+    decision_threshold: float | np.ndarray = 0.5,
     n_points: int = 20,
+    ranking_mode: str = "trust_2d",
+    quality_gate_reject_mask: np.ndarray | None = None,
+    raw_missing_fraction: np.ndarray | None = None,
 ) -> tuple[pd.DataFrame, float]:
     """Compute Risk–Coverage curve and Area Under Risk–Coverage Curve (AURC).
 
-    Ranks each window by a combined 2D trust score (normalized quality * confidence),
-    forcing windows in INSUFFICIENT quality state to rank last (lowest trust).
+    Supports strategy-specific selective ranking (`trust_2d`, `confidence_only`,
+    or `quality_only`) and per-window calibrated decision thresholds.
     """
     n = len(y_true)
     if n == 0:
         return pd.DataFrame(columns=["coverage", "risk", "covered_count"]), 0.0
 
-    q_norm = np.clip(quality_scores / 100.0, 0.0, 1.0)
-    valid_p = np.isfinite(probs)
-    conf = np.zeros(n, dtype=np.float64)
-    conf[valid_p] = np.abs(probs[valid_p] - decision_threshold)
-    # Normalize confidence into [0, 1] relative to max possible margin from decision_threshold
-    max_margin = max(decision_threshold, 1.0 - decision_threshold, 1e-6)
-    conf_norm = np.clip(conf / max_margin, 0.0, 1.0)
+    probs_arr = np.asarray(probs, dtype=np.float64)
+    q_norm = np.nan_to_num(np.clip(np.asarray(quality_scores, dtype=np.float64) / 100.0, 0.0, 1.0), nan=0.0)
+    thr_arr = np.broadcast_to(np.asarray(decision_threshold, dtype=np.float64), (n,))
 
-    trust_score = 0.5 * q_norm + 0.5 * conf_norm
-    if quality_states is not None:
-        insuff = np.asarray(quality_states) == QUALITY_INSUFFICIENT
-        trust_score[insuff] = -1.0 + q_norm[insuff]  # rank below all usable windows
+    valid_p = np.isfinite(probs_arr)
+    conf_norm = np.zeros(n, dtype=np.float64)
+    max_margin = np.maximum(np.maximum(thr_arr, 1.0 - thr_arr), 1e-6)
+    conf_norm[valid_p] = np.clip(
+        np.abs(probs_arr[valid_p] - thr_arr[valid_p]) / max_margin[valid_p],
+        0.0,
+        1.0,
+    )
+
+    if ranking_mode == "confidence_only":
+        trust_score = conf_norm.copy()
+        trust_score[~valid_p] = -1.0
+    elif ranking_mode == "quality_only":
+        trust_score = q_norm.copy()
+        reject = np.zeros(n, dtype=bool)
+        if raw_missing_fraction is not None:
+            reject |= np.asarray(raw_missing_fraction, dtype=np.float64) > 0.0
+        if quality_gate_reject_mask is not None:
+            reject |= np.asarray(quality_gate_reject_mask, dtype=bool)
+        elif quality_states is not None:
+            reject |= np.asarray(quality_states) == QUALITY_INSUFFICIENT
+        trust_score[reject] = -1.0 + q_norm[reject]
+        trust_score[~valid_p] = -2.0
+    else:
+        trust_score = 0.5 * q_norm + 0.5 * conf_norm
+        if quality_gate_reject_mask is not None:
+            reject = np.asarray(quality_gate_reject_mask, dtype=bool)
+        elif quality_states is not None:
+            reject = np.asarray(quality_states) == QUALITY_INSUFFICIENT
+        else:
+            reject = np.zeros(n, dtype=bool)
+        trust_score[reject] = -1.0 + q_norm[reject]
+        trust_score[~valid_p] = -2.0
 
     y_pred = np.zeros(n, dtype=int)
-    y_pred[valid_p] = (probs[valid_p] >= decision_threshold).astype(int)
+    y_pred[valid_p] = (probs_arr[valid_p] >= thr_arr[valid_p]).astype(int)
     errors = (y_pred != y_true).astype(np.float64)
     errors[~valid_p] = 1.0  # missing probability counts as error if forced to answer
 
