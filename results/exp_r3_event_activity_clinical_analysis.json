@@ -1,0 +1,446 @@
+{
+  "event_sensitivity": [
+    {
+      "strategy_name": "strategy_a_observed_only",
+      "overlap_threshold": 0.1,
+      "min_consecutive_fog_windows": 1,
+      "event_recall": 0.6634,
+      "event_precision": 0.4742,
+      "false_event_count": 102,
+      "false_alerts_per_total_hour": 66.96,
+      "median_detection_delay_ms": 483.3
+    },
+    {
+      "strategy_name": "strategy_a_observed_only",
+      "overlap_threshold": 0.1,
+      "min_consecutive_fog_windows": 2,
+      "event_recall": 0.6634,
+      "event_precision": 0.5247,
+      "false_event_count": 77,
+      "false_alerts_per_total_hour": 50.55,
+      "median_detection_delay_ms": 866.7
+    },
+    {
+      "strategy_name": "strategy_a_observed_only",
+      "overlap_threshold": 0.3,
+      "min_consecutive_fog_windows": 1,
+      "event_recall": 0.6634,
+      "event_precision": 0.4742,
+      "false_event_count": 102,
+      "false_alerts_per_total_hour": 66.96,
+      "median_detection_delay_ms": 483.3
+    },
+    {
+      "strategy_name": "strategy_a_observed_only",
+      "overlap_threshold": 0.3,
+      "min_consecutive_fog_windows": 2,
+      "event_recall": 0.6634,
+      "event_precision": 0.5247,
+      "false_event_count": 77,
+      "false_alerts_per_total_hour": 50.55,
+      "median_detection_delay_ms": 866.7
+    },
+    {
+      "strategy_name": "strategy_b_short_gap_interp",
+      "overlap_threshold": 0.1,
+      "min_consecutive_fog_windows": 1,
+      "event_recall": 0.8713,
+      "event_precision": 0.4829,
+      "false_event_count": 121,
+      "false_alerts_per_total_hour": 79.43,
+      "median_detection_delay_ms": 483.3
+    },
+    {
+      "strategy_name": "strategy_b_short_gap_interp",
+      "overlap_threshold": 0.1,
+      "min_consecutive_fog_windows": 2,
+      "event_recall": 0.8614,
+      "event_precision": 0.5417,
+      "false_event_count": 88,
+      "false_alerts_per_total_hour": 57.77,
+      "median_detection_delay_ms": 883.3
+    },
+    {
+      "strategy_name": "strategy_b_short_gap_interp",
+      "overlap_threshold": 0.3,
+      "min_consecutive_fog_windows": 1,
+      "event_recall": 0.8713,
+      "event_precision": 0.4829,
+      "false_event_count": 121,
+      "false_alerts_per_total_hour": 79.43,
+      "median_detection_delay_ms": 483.3
+    },
+    {
+      "strategy_name": "strategy_b_short_gap_interp",
+      "overlap_threshold": 0.3,
+      "min_consecutive_fog_windows": 2,
+      "event_recall": 0.8614,
+      "event_precision": 0.5417,
+      "false_event_count": 88,
+      "false_alerts_per_total_hour": 57.77,
+      "median_detection_delay_ms": 883.3
+    },
+    {
+      "strategy_name": "strategy_d_trust_gate",
+      "overlap_threshold": 0.1,
+      "min_consecutive_fog_windows": 1,
+      "event_recall": 0.7723,
+      "event_precision": 0.5467,
+      "false_event_count": 97,
+      "false_alerts_per_total_hour": 63.68,
+      "median_detection_delay_ms": 783.3
+    },
+    {
+      "strategy_name": "strategy_d_trust_gate",
+      "overlap_threshold": 0.1,
+      "min_consecutive_fog_windows": 2,
+      "event_recall": 0.7228,
+      "event_precision": 0.608,
+      "false_event_count": 69,
+      "false_alerts_per_total_hour": 45.3,
+      "median_detection_delay_ms": 983.3
+    },
+    {
+      "strategy_name": "strategy_d_trust_gate",
+      "overlap_threshold": 0.3,
+      "min_consecutive_fog_windows": 1,
+      "event_recall": 0.7723,
+      "event_precision": 0.5467,
+      "false_event_count": 97,
+      "false_alerts_per_total_hour": 63.68,
+      "median_detection_delay_ms": 783.3
+    },
+    {
+      "strategy_name": "strategy_d_trust_gate",
+      "overlap_threshold": 0.3,
+      "min_consecutive_fog_windows": 2,
+      "event_recall": 0.7228,
+      "event_precision": 0.608,
+      "false_event_count": 69,
+      "false_alerts_per_total_hour": 45.3,
+      "median_detection_delay_ms": 983.3
+    }
+  ],
+  "activity_fp_breakdown": {
+    "strategy_a_observed_only": {
+      "Activity_0": {
+        "negative_covered_windows": 76,
+        "window_fp": 10,
+        "window_fp_rate": 0.1316,
+        "false_events": 2
+      },
+      "Walking": {
+        "negative_covered_windows": 3386,
+        "window_fp": 171,
+        "window_fp_rate": 0.0505,
+        "false_events": 20
+      },
+      "Sit": {
+        "negative_covered_windows": 506,
+        "window_fp": 33,
+        "window_fp_rate": 0.0652,
+        "false_events": 12
+      },
+      "Stand": {
+        "negative_covered_windows": 1162,
+        "window_fp": 221,
+        "window_fp_rate": 0.1902,
+        "false_events": 30
+      },
+      "Sit-to-Stand": {
+        "negative_covered_windows": 289,
+        "window_fp": 55,
+        "window_fp_rate": 0.1903,
+        "false_events": 8
+      },
+      "Stand-to-Sit": {
+        "negative_covered_windows": 206,
+        "window_fp": 23,
+        "window_fp_rate": 0.1117,
+        "false_events": 3
+      },
+      "Turn Right": {
+        "negative_covered_windows": 623,
+        "window_fp": 133,
+        "window_fp_rate": 0.2135,
+        "false_events": 14
+      },
+      "Turn Left": {
+        "negative_covered_windows": 824,
+        "window_fp": 179,
+        "window_fp_rate": 0.2172,
+        "false_events": 13
+      }
+    },
+    "strategy_b_short_gap_interp": {
+      "Activity_0": {
+        "negative_covered_windows": 159,
+        "window_fp": 24,
+        "window_fp_rate": 0.1509,
+        "false_events": 3
+      },
+      "Walking": {
+        "negative_covered_windows": 3980,
+        "window_fp": 226,
+        "window_fp_rate": 0.0568,
+        "false_events": 25
+      },
+      "Sit": {
+        "negative_covered_windows": 568,
+        "window_fp": 40,
+        "window_fp_rate": 0.0704,
+        "false_events": 14
+      },
+      "Stand": {
+        "negative_covered_windows": 1360,
+        "window_fp": 269,
+        "window_fp_rate": 0.1978,
+        "false_events": 35
+      },
+      "Sit-to-Stand": {
+        "negative_covered_windows": 315,
+        "window_fp": 58,
+        "window_fp_rate": 0.1841,
+        "false_events": 8
+      },
+      "Stand-to-Sit": {
+        "negative_covered_windows": 237,
+        "window_fp": 30,
+        "window_fp_rate": 0.1266,
+        "false_events": 3
+      },
+      "Turn Right": {
+        "negative_covered_windows": 684,
+        "window_fp": 144,
+        "window_fp_rate": 0.2105,
+        "false_events": 15
+      },
+      "Turn Left": {
+        "negative_covered_windows": 960,
+        "window_fp": 193,
+        "window_fp_rate": 0.201,
+        "false_events": 18
+      }
+    },
+    "strategy_d_trust_gate": {
+      "Activity_0": {
+        "negative_covered_windows": 103,
+        "window_fp": 15,
+        "window_fp_rate": 0.1456,
+        "false_events": 4
+      },
+      "Walking": {
+        "negative_covered_windows": 3433,
+        "window_fp": 99,
+        "window_fp_rate": 0.0288,
+        "false_events": 21
+      },
+      "Sit": {
+        "negative_covered_windows": 481,
+        "window_fp": 14,
+        "window_fp_rate": 0.0291,
+        "false_events": 7
+      },
+      "Stand": {
+        "negative_covered_windows": 1117,
+        "window_fp": 174,
+        "window_fp_rate": 0.1558,
+        "false_events": 37
+      },
+      "Sit-to-Stand": {
+        "negative_covered_windows": 228,
+        "window_fp": 30,
+        "window_fp_rate": 0.1316,
+        "false_events": 6
+      },
+      "Stand-to-Sit": {
+        "negative_covered_windows": 184,
+        "window_fp": 10,
+        "window_fp_rate": 0.0543,
+        "false_events": 1
+      },
+      "Turn Right": {
+        "negative_covered_windows": 513,
+        "window_fp": 84,
+        "window_fp_rate": 0.1637,
+        "false_events": 10
+      },
+      "Turn Left": {
+        "negative_covered_windows": 704,
+        "window_fp": 114,
+        "window_fp_rate": 0.1619,
+        "false_events": 11
+      }
+    }
+  },
+  "clinical_correlations": {
+    "f1": {
+      "age": {
+        "n": 16,
+        "spearman_rho": 0.3038,
+        "p_value": 0.2527
+      },
+      "disease_duration": {
+        "n": 15,
+        "spearman_rho": 0.0665,
+        "p_value": 0.8139
+      },
+      "h_y": {
+        "n": 15,
+        "spearman_rho": 0.6622,
+        "p_value": 0.0072
+      },
+      "updrs_iii": {
+        "n": 16,
+        "spearman_rho": 0.322,
+        "p_value": 0.2238
+      },
+      "fog_q": {
+        "n": 16,
+        "spearman_rho": 0.3867,
+        "p_value": 0.139
+      },
+      "moca": {
+        "n": 15,
+        "spearman_rho": -0.4456,
+        "p_value": 0.0959
+      },
+      "fes-i": {
+        "n": 15,
+        "spearman_rho": 0.6869,
+        "p_value": 0.0047
+      },
+      "pdq8": {
+        "n": 16,
+        "spearman_rho": 0.1143,
+        "p_value": 0.6734
+      }
+    },
+    "specificity": {
+      "age": {
+        "n": 22,
+        "spearman_rho": -0.0774,
+        "p_value": 0.7319
+      },
+      "disease_duration": {
+        "n": 21,
+        "spearman_rho": 0.117,
+        "p_value": 0.6136
+      },
+      "h_y": {
+        "n": 21,
+        "spearman_rho": -0.6436,
+        "p_value": 0.0016
+      },
+      "updrs_iii": {
+        "n": 22,
+        "spearman_rho": -0.6645,
+        "p_value": 0.0007
+      },
+      "fog_q": {
+        "n": 22,
+        "spearman_rho": -0.4637,
+        "p_value": 0.0297
+      },
+      "moca": {
+        "n": 21,
+        "spearman_rho": 0.2749,
+        "p_value": 0.2279
+      },
+      "fes-i": {
+        "n": 21,
+        "spearman_rho": -0.3429,
+        "p_value": 0.1281
+      },
+      "pdq8": {
+        "n": 22,
+        "spearman_rho": -0.4539,
+        "p_value": 0.0338
+      }
+    },
+    "coverage_percent": {
+      "age": {
+        "n": 22,
+        "spearman_rho": -0.0752,
+        "p_value": 0.7393
+      },
+      "disease_duration": {
+        "n": 21,
+        "spearman_rho": 0.2683,
+        "p_value": 0.2396
+      },
+      "h_y": {
+        "n": 21,
+        "spearman_rho": -0.4031,
+        "p_value": 0.07
+      },
+      "updrs_iii": {
+        "n": 22,
+        "spearman_rho": -0.3272,
+        "p_value": 0.1372
+      },
+      "fog_q": {
+        "n": 22,
+        "spearman_rho": -0.1375,
+        "p_value": 0.5417
+      },
+      "moca": {
+        "n": 21,
+        "spearman_rho": 0.2401,
+        "p_value": 0.2946
+      },
+      "fes-i": {
+        "n": 21,
+        "spearman_rho": -0.3301,
+        "p_value": 0.1439
+      },
+      "pdq8": {
+        "n": 22,
+        "spearman_rho": -0.2567,
+        "p_value": 0.2488
+      }
+    },
+    "event_recall": {
+      "age": {
+        "n": 16,
+        "spearman_rho": 0.1073,
+        "p_value": 0.6926
+      },
+      "disease_duration": {
+        "n": 15,
+        "spearman_rho": 0.3164,
+        "p_value": 0.2505
+      },
+      "h_y": {
+        "n": 15,
+        "spearman_rho": 0.7156,
+        "p_value": 0.0027
+      },
+      "updrs_iii": {
+        "n": 16,
+        "spearman_rho": 0.2777,
+        "p_value": 0.2977
+      },
+      "fog_q": {
+        "n": 16,
+        "spearman_rho": 0.1972,
+        "p_value": 0.464
+      },
+      "moca": {
+        "n": 15,
+        "spearman_rho": -0.3267,
+        "p_value": 0.2347
+      },
+      "fes-i": {
+        "n": 15,
+        "spearman_rho": 0.4205,
+        "p_value": 0.1185
+      },
+      "pdq8": {
+        "n": 16,
+        "spearman_rho": 0.2086,
+        "p_value": 0.4381
+      }
+    }
+  }
+}
