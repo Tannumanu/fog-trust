@@ -342,3 +342,4 @@ def test_hist_gb_estimator_and_complete_profiling() -> None:
     assert eff["mean_numpy_inference_latency_ms"] is not None
     assert eff["mean_inference_latency_ms"] is not None
     assert eff["model_size_bytes"] > 0
+    assert eff["peak_rss_mb"] is not None and eff["peak_rss_mb"] > 0
