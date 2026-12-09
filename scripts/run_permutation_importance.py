@@ -58,13 +58,14 @@ def main() -> None:
         model_cfg=ModelConfig(
             name="random_forest",
             random_state=seed,
-            n_estimators=120,
-            max_depth=14,
-            min_samples_leaf=2,
-            class_weight="balanced_subsample",
-            inner_cv_splits=3,
+            n_estimators=int(m_cfg["n_estimators"]),
+            max_depth=m_cfg.get("max_depth"),
+            min_samples_leaf=int(m_cfg.get("min_samples_leaf", 2)),
+            class_weight=m_cfg.get("class_weight"),
+            inner_cv_splits=int(m_cfg.get("inner_cv_splits", 5)),
+            n_jobs=int(m_cfg.get("n_jobs", -1)),
         ),
-        n_repeats=2,
+        n_repeats=3,
         top_k=25,
     )
     print(f"Computed held-out LOSO permutation importance in {time.perf_counter()-t1:.1f}s", flush=True)

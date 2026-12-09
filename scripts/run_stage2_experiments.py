@@ -20,11 +20,7 @@ from fogtrust.preprocessing.windowing import WindowSpec
 from fogtrust.quality.quality_score import QualityConfig
 from fogtrust.reporting.export import export_experiment_bundle
 from fogtrust.robustness.hierarchical_routing import run_hierarchical_routing_loso
-from fogtrust.robustness.synthetic_dropout import (
-    SyntheticDropoutSpec,
-    apply_empirical_dropout_replay,
-    apply_markov_burst_dropout,
-)
+from fogtrust.robustness.synthetic_dropout import SyntheticDropoutSpec
 from fogtrust.utils.config import load_config
 from fogtrust.utils.reproducibility import compute_sha256, set_global_seed
 
@@ -62,15 +58,18 @@ def main() -> None:
         min_episode_seconds=float(ev_cfg["min_episode_seconds"]),
         max_uncertain_bridge_ms=float(ev_cfg["max_uncertain_bridge_ms"]),
         overlap_threshold=float(ev_cfg["overlap_threshold"]),
+        min_consecutive_fog_windows=int(ev_cfg.get("min_consecutive_fog_windows", 1)),
     )
     rf_cfg = ModelConfig(
         name="random_forest",
         random_state=seed,
-        n_estimators=120,
+        n_estimators=int(m_cfg["n_estimators"]),
         max_depth=m_cfg.get("max_depth"),
         min_samples_leaf=int(m_cfg.get("min_samples_leaf", 2)),
         class_weight=m_cfg.get("class_weight"),
-        inner_cv_splits=3,
+        calibration_method=str(m_cfg.get("calibration_method", "sigmoid")),
+        inner_cv_splits=int(m_cfg.get("inner_cv_splits", 5)),
+        n_jobs=int(m_cfg.get("n_jobs", -1)),
     )
 
     out_root = Path(rep_cfg["results_dir"]) / "runs"
@@ -81,7 +80,7 @@ def main() -> None:
         df_raw=df_raw,
         model_cfg=rf_cfg,
         window_spec=wspec,
-        quality_cfg=QualityConfig(minimum_usable_channels=3, short_gap_limit_ms=float(q_cfg["short_gap_limit_ms"])),
+        quality_cfg=QualityConfig(minimum_usable_channels=int(q_cfg["minimum_usable_channels"]), short_gap_limit_ms=float(q_cfg["short_gap_limit_ms"])),
         event_cfg=ecfg,
         progress_callback=lambda idx, tot, subj: print(f"  Fold {idx:02d}/{tot} (subj={subj})", flush=True),
     )
@@ -147,8 +146,9 @@ def main() -> None:
             run_id=f"stage2_ablation_{pos}_rf",
         )
 
-    # 4. Controlled Synthetic BLE Burst Stress Tests (Markov 100/250/500/1000ms & Empirical Replay)
-    print("\n=== [4/4] Synthetic BLE Stress Tests & Permutation Feature Importance ===", flush=True)
+    # 4. Controlled Test-Only Synthetic BLE Burst Stress Tests (4-IMU RF + Hierarchical Routing C & C+D)
+    print("\n=== [4/5] Test-Only Synthetic BLE Stress Tests (Markov 100/250/500/1000ms & Empirical Replay) ===", flush=True)
+    all_sensor_cols = get_sensor_columns_for_positions(df_raw.columns)
     for burst_ms in (100, 250, 500, 1000):
         spec = SyntheticDropoutSpec(
             method="markov_burst",
@@ -159,63 +159,104 @@ def main() -> None:
             expected_hz=float(ds_cfg["expected_sampling_hz"]),
             seed=seed,
         )
-        df_stress, meta = apply_markov_burst_dropout(df_raw, spec=spec)
         s_exp = run_loso_experiment(
-            df_raw=df_stress,
-            sensor_columns=get_sensor_columns_for_positions(df_raw.columns),
+            df_raw=df_raw,
+            sensor_columns=all_sensor_cols,
             sensor_config_name=f"synthetic_markov_{burst_ms}ms",
             model_cfg=rf_cfg,
             window_spec=wspec,
-            quality_cfg=QualityConfig(minimum_usable_channels=6, short_gap_limit_ms=float(q_cfg["short_gap_limit_ms"])),
+            quality_cfg=QualityConfig(minimum_usable_channels=int(q_cfg["minimum_usable_channels"]), short_gap_limit_ms=float(q_cfg["short_gap_limit_ms"])),
             event_cfg=ecfg,
+            test_corruption_spec=spec,
         )
         export_experiment_bundle(
             exp=s_exp,
             output_dir=out_root,
-            experiment_config={**cfg, "synthetic_stress_metadata": meta},
+            experiment_config=cfg,
             dataset_sha256=dataset_sha,
             seed=seed,
             run_id=f"stage2_synthetic_markov_{burst_ms}ms",
         )
 
-    # Method A: Empirical Dropout Replay stress test
-    df_emp, emp_meta = apply_empirical_dropout_replay(df_raw, df_raw, seed=seed)
+    # Hierarchical Routing (Strategy C & C+D) under 500ms correlated Markov BLE burst stress test
+    hier_markov_spec = SyntheticDropoutSpec(
+        method="markov_burst",
+        mean_burst_ms=500.0,
+        target_dropout_rate=0.20,
+        correlate_ankleL_back=True,
+        ankleL_back_co_drop_prob=0.80,
+        expected_hz=float(ds_cfg["expected_sampling_hz"]),
+        seed=seed,
+    )
+    hier_markov_exp = run_hierarchical_routing_loso(
+        df_raw=df_raw,
+        model_cfg=rf_cfg,
+        window_spec=wspec,
+        quality_cfg=QualityConfig(minimum_usable_channels=int(q_cfg["minimum_usable_channels"]), short_gap_limit_ms=float(q_cfg["short_gap_limit_ms"])),
+        event_cfg=ecfg,
+        test_corruption_spec=hier_markov_spec,
+    )
+    export_experiment_bundle(
+        exp=hier_markov_exp,
+        output_dir=out_root,
+        experiment_config=cfg,
+        dataset_sha256=dataset_sha,
+        seed=seed,
+        run_id="stage2_hierarchical_synthetic_markov_500ms",
+    )
+
+    # Method A: Fold-isolated Empirical Dropout Replay stress test (4-IMU RF + Hierarchical Routing)
+    emp_spec = SyntheticDropoutSpec(
+        method="empirical_replay",
+        expected_hz=float(ds_cfg["expected_sampling_hz"]),
+        seed=seed,
+    )
     emp_exp = run_loso_experiment(
-        df_raw=df_emp,
-        sensor_columns=get_sensor_columns_for_positions(df_raw.columns),
+        df_raw=df_raw,
+        sensor_columns=all_sensor_cols,
         sensor_config_name="synthetic_empirical_replay",
         model_cfg=rf_cfg,
         window_spec=wspec,
-        quality_cfg=QualityConfig(minimum_usable_channels=6, short_gap_limit_ms=float(q_cfg["short_gap_limit_ms"])),
+        quality_cfg=QualityConfig(minimum_usable_channels=int(q_cfg["minimum_usable_channels"]), short_gap_limit_ms=float(q_cfg["short_gap_limit_ms"])),
         event_cfg=ecfg,
+        test_corruption_spec=emp_spec,
     )
     export_experiment_bundle(
         exp=emp_exp,
         output_dir=out_root,
-        experiment_config={**cfg, "synthetic_stress_metadata": emp_meta},
+        experiment_config=cfg,
         dataset_sha256=dataset_sha,
         seed=seed,
         run_id="stage2_synthetic_empirical_replay",
     )
 
-    # Compute held-out permutation importance for all_4_imus RF if Stage 1 run dir exists
-    all_cols = get_sensor_columns_for_positions(df_raw.columns)
+    hier_emp_exp = run_hierarchical_routing_loso(
+        df_raw=df_raw,
+        model_cfg=rf_cfg,
+        window_spec=wspec,
+        quality_cfg=QualityConfig(minimum_usable_channels=int(q_cfg["minimum_usable_channels"]), short_gap_limit_ms=float(q_cfg["short_gap_limit_ms"])),
+        event_cfg=ecfg,
+        test_corruption_spec=emp_spec,
+    )
+    export_experiment_bundle(
+        exp=hier_emp_exp,
+        output_dir=out_root,
+        experiment_config=cfg,
+        dataset_sha256=dataset_sha,
+        seed=seed,
+        run_id="stage2_hierarchical_synthetic_empirical_replay",
+    )
+
+    # 5. Compute held-out permutation importance with IDENTICAL unified RF config
+    print("\n=== [5/5] Held-Out LOSO Permutation Importance ===", flush=True)
     wdata, X_df, _ = prepare_windows_and_features(
-        df_raw, sensor_columns=all_cols, window_spec=wspec,
-        quality_cfg=QualityConfig(minimum_usable_channels=6, short_gap_limit_ms=float(q_cfg["short_gap_limit_ms"])),
+        df_raw, sensor_columns=all_sensor_cols, window_spec=wspec,
+        quality_cfg=QualityConfig(minimum_usable_channels=int(q_cfg["minimum_usable_channels"]), short_gap_limit_ms=float(q_cfg["short_gap_limit_ms"])),
     )
     imp_df = compute_loso_permutation_importance(
         wdata=wdata,
         X_df=X_df,
-        model_cfg=ModelConfig(
-            name="random_forest",
-            random_state=seed,
-            n_estimators=120,
-            max_depth=14,
-            min_samples_leaf=2,
-            class_weight="balanced_subsample",
-            inner_cv_splits=3,
-        ),
+        model_cfg=rf_cfg,
         n_repeats=3,
         top_k=25,
     )

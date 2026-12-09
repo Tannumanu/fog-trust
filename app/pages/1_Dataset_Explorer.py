@@ -15,7 +15,7 @@ from fogtrust.reporting.ui_helpers import (
     render_sidebar_status,
 )
 from fogtrust.data.audit import format_audit_markdown, run_dataset_audit
-from fogtrust.data.loader import load_sensor_data
+from fogtrust.data.loader import load_clinical_data, load_sensor_data
 
 st.set_page_config(page_title="Dataset Explorer — FoG-Trust", layout="wide")
 cfg = get_config()
@@ -75,10 +75,17 @@ if df_sensor is not None:
     with tab2:
         st.dataframe(df_sensor.head(100), use_container_width=True)
     with tab3:
-        clin_df = load_cached_clinical_data(cfg["dataset"]["clinical_csv"])
+        clin_path = Path(cfg["dataset"]["clinical_csv"])
+        clin_df = load_cached_clinical_data(str(clin_path))
         if clin_df is not None:
-            st.caption("Displayed for cohort description only; excluded from FoG prediction inputs.")
+            st.caption(
+                f"Displayed for cohort description only ({len(clin_df)} participants); "
+                "strictly excluded from FoG prediction inputs."
+            )
             st.dataframe(clin_df, use_container_width=True)
+        elif clin_path.exists():
+            _, clin_res = load_clinical_data(clin_path)
+            st.error("Clinical metadata failed schema validation: " + " | ".join(clin_res.errors))
         else:
             st.info("`clinical_data.csv` not found locally.")
     with tab4:

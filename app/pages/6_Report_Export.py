@@ -29,6 +29,7 @@ files_to_offer = [
     ("research_report.html", "text/html"),
     ("metrics_summary.csv", "text/csv"),
     ("fold_metrics.csv", "text/csv"),
+    ("fold_thresholds.csv", "text/csv"),
     ("window_predictions.csv", "text/csv"),
     ("event_predictions.csv", "text/csv"),
     ("gt_event_attribution.csv", "text/csv"),
@@ -44,6 +45,7 @@ for idx, (fname, mime) in enumerate(files_to_offer):
             data=fpath.read_bytes(),
             file_name=f"{sel_name}_{fname}",
             mime=mime,
+            key=f"dl_{sel_name}_{fname}",
             use_container_width=True,
         )
 

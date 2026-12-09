@@ -9,6 +9,7 @@ from fogtrust.evaluation.cross_validation import run_loso_experiment
 from fogtrust.models.baseline import ModelConfig
 from fogtrust.models.train import fit_fold_model
 from fogtrust.preprocessing.windowing import WindowSpec
+from fogtrust.robustness.synthetic_dropout import SyntheticDropoutSpec
 
 
 def _make_multi_subject_synthetic_df(n_subjects: int = 5, n_per_subj: int = 360) -> pd.DataFrame:
@@ -104,3 +105,89 @@ def test_imputer_fits_only_on_training_fold() -> None:
     imputer = fitted.estimator.named_steps["imputer"]
     # Median of training subjects 1 & 2 for f1 is 2.5 (1000.0 from held-out subject 3 must NOT leak!)
     assert np.isclose(imputer.statistics_[0], 2.5)
+
+
+def test_synthetic_corruption_applies_strictly_to_held_out_test_fold() -> None:
+    df = _make_multi_subject_synthetic_df(n_subjects=5)
+    cols = [c for c in df.columns if c.startswith(("ankleL_", "back_"))]
+    mcfg = ModelConfig(name="random_forest", n_estimators=15, max_depth=5, random_state=42, n_jobs=1)
+    wspec = WindowSpec(window_seconds=2.0, stride_seconds=0.5, expected_hz=60.0)
+
+    out_clean = run_loso_experiment(
+        df_raw=df,
+        sensor_columns=cols,
+        model_cfg=mcfg,
+        window_spec=wspec,
+    )
+    out_corr = run_loso_experiment(
+        df_raw=df,
+        sensor_columns=cols,
+        model_cfg=mcfg,
+        window_spec=wspec,
+        test_corruption_spec=SyntheticDropoutSpec(
+            method="markov_burst",
+            mean_burst_ms=250.0,
+            target_dropout_rate=0.25,
+            seed=42,
+        ),
+    )
+
+    # Clean training folds must yield identical fold thresholds even when test fold has synthetic dropouts
+    cols_check = [c for c in out_clean.fold_thresholds.columns if c != "train_duration_seconds"]
+    pd.testing.assert_frame_equal(out_clean.fold_thresholds[cols_check], out_corr.fold_thresholds[cols_check])
+    assert out_corr.efficiency_summary["test_only_corruption_applied"] is True
+    p_clean = out_clean.predictions_by_strategy["strategy_d_trust_gate"]
+    p_corr = out_corr.predictions_by_strategy["strategy_d_trust_gate"]
+    assert p_corr["raw_missing_fraction"].mean() > p_clean["raw_missing_fraction"].mean()
+
+
+def test_empirical_replay_inside_loso_excludes_held_out_subject() -> None:
+    df = _make_multi_subject_synthetic_df(n_subjects=4, n_per_subj=360)
+    # Add wrist columns cleanly and drop wrist ONLY on subject 1
+    for ax in ("x", "y", "z"):
+        df[f"wrist_acc_{ax}"] = 1.0
+        df[f"wrist_gyro_{ax}"] = 1.0
+    s1_wrist_cols = [c for c in df.columns if c.startswith("wrist_")]
+    df.loc[df["subjectID"] == 1, s1_wrist_cols] = np.nan
+
+    cols = [c for c in df.columns if c.startswith(("ankleL_", "back_", "wrist_"))]
+    # Restrict sensor columns cleanly via ankleL + back + wrist
+    mcfg = ModelConfig(name="logistic_regression", random_state=42)
+    wspec = WindowSpec(window_seconds=2.0, stride_seconds=0.5, expected_hz=60.0)
+
+    out = run_loso_experiment(
+        df_raw=df,
+        sensor_columns=cols,
+        model_cfg=mcfg,
+        window_spec=wspec,
+        test_corruption_spec=SyntheticDropoutSpec(method="empirical_replay", seed=7),
+    )
+    preds = out.predictions_by_strategy["strategy_d_trust_gate"]
+    # When Subject 1 is held out, pool contains only clean Subjects 2..4 -> no wrist replay onto Subject 1,
+    # while original Subject 1 missingness remains. More importantly, Subjects 2..4 RECEIVE Subject 1's wrist dropout!
+    s2_to_4_miss = preds.loc[preds["subjectID"] != 1, "raw_missing_fraction"].max()
+    assert s2_to_4_miss > 0.0
+
+    # Verify when Subject 2 has unique dropout ONLY on ankleL, Subject 2 gets zero ankleL replay from pool of 1,3,4
+    df2 = _make_multi_subject_synthetic_df(n_subjects=4, n_per_subj=360)
+    df2.loc[(df2["subjectID"] == 2) & (df2.index % 2 == 0), "ankleL_acc_x"] = np.nan
+    df2_clean_s2 = df2.copy()
+    # Give subjects 1,3,4 zero missingness everywhere -> Subject 2 pool is completely clean!
+    df2_s2_only_corr = df2_clean_s2.copy()
+    df2_s2_only_corr.loc[df2_s2_only_corr["subjectID"] == 2, ["ankleL_acc_x"]] = 1.0
+    # Easier direct pool exclusion test: make Subject 1 have ankleL_acc_x dropout on sample 0..179 and make s2..s4 clean;
+    # hold out s1 -> pool {2,3,4} has 0 trials with dropouts -> s1 receives 0 EXTRA synthetic drops!
+    df3 = _make_multi_subject_synthetic_df(n_subjects=4, n_per_subj=360)
+    s1_idx = df3.index[df3["subjectID"] == 1]
+    df3.loc[s1_idx[:60], "back_acc_x"] = np.nan
+    out3 = run_loso_experiment(
+        df_raw=df3,
+        sensor_columns=[c for c in df3.columns if c.startswith(("ankleL_", "back_"))],
+        model_cfg=mcfg,
+        window_spec=wspec,
+        test_corruption_spec=SyntheticDropoutSpec(method="empirical_replay", seed=7),
+    )
+    p3 = out3.predictions_by_strategy["strategy_d_trust_gate"]
+    # Subject 1's own back_acc_x missing pattern must NOT be replayed onto Subject 1's later clean windows (> 120 samples)!
+    s1_late = p3[(p3["subjectID"] == 1) & (p3["window_start_ms"] >= 1000.0)]
+    assert (s1_late["raw_missing_fraction"] == 0.0).all()

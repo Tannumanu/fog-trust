@@ -49,6 +49,10 @@ def build_strategy_summary_dataframe(
                 "window_balanced_accuracy": pm["balanced_accuracy"],
                 "window_pr_auc": pm["pr_auc"],
                 "window_auroc": pm["auroc"],
+                "brier_score": pm.get("brier_score"),
+                "ece": pm.get("ece"),
+                "raw_brier_score": pm.get("raw_brier_score"),
+                "raw_ece": pm.get("raw_ece"),
                 "selective_error": pm["selective_error"],
                 "full_universe_recall": pm["full_universe_recall"],
                 "aurc": pm.get("aurc"),
@@ -75,6 +79,11 @@ def build_strategy_summary_dataframe(
                 "model_size_bytes": eff.get("model_size_bytes"),
                 "mean_inference_latency_ms": eff.get("mean_inference_latency_ms"),
                 "p95_inference_latency_ms": eff.get("p95_inference_latency_ms"),
+                "mean_numpy_inference_latency_ms": eff.get("mean_numpy_inference_latency_ms"),
+                "p95_numpy_inference_latency_ms": eff.get("p95_numpy_inference_latency_ms"),
+                "mean_feature_extraction_latency_ms": eff.get("mean_feature_extraction_latency_ms"),
+                "end_to_end_single_window_latency_ms": eff.get("end_to_end_single_window_latency_ms"),
+                "peak_rss_mb": eff.get("peak_rss_mb"),
                 "random_seed": seed,
             }
         )
@@ -249,6 +258,7 @@ def export_experiment_bundle(
         "bootstrap_cis": exp.bootstrap_cis_by_strategy,
         "event_metrics": exp.event_metrics_by_strategy,
         "pooled_metrics": exp.pooled_metrics_by_strategy,
+        "actual_runtime_config": exp.actual_runtime_config,
         "experiment_config": experiment_config,
         **collect_runtime_metadata(),
     }

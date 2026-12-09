@@ -10,6 +10,7 @@ import streamlit as st
 from fogtrust.reporting.ui_helpers import get_config, load_cached_sensor_data, render_sidebar_status
 from fogtrust.data.schema import IMU_POSITIONS, get_sensor_columns_for_positions
 from fogtrust.evaluation.cross_validation import run_loso_experiment
+from fogtrust.evaluation.event_metrics import EventEvalConfig
 from fogtrust.models.baseline import ModelConfig
 from fogtrust.preprocessing.imputation import bounded_short_gap_interpolate
 from fogtrust.preprocessing.windowing import WindowSpec
@@ -99,6 +100,10 @@ if st.button("Run Synthetic Stress-Test LOSO (Random Forest, All 4 IMUs)"):
     seed = int(cfg["model"]["random_state"])
     set_global_seed(seed)
     sensor_cols = get_sensor_columns_for_positions(df_raw.columns)
+    m_cfg = cfg["model"]
+    w_cfg = cfg["windowing"]
+    ev_cfg = cfg["event_evaluation"]
+    q_cfg = cfg["quality"]
 
     if sim_method.startswith("Method B"):
         spec_all = SyntheticDropoutSpec(
@@ -109,28 +114,57 @@ if st.button("Run Synthetic Stress-Test LOSO (Random Forest, All 4 IMUs)"):
             expected_hz=float(cfg["dataset"]["expected_sampling_hz"]),
             seed=seed,
         )
-        df_stress, stress_meta = apply_markov_burst_dropout(df_raw, spec=spec_all)
         tag = f"synthetic_markov_{int(burst_ms)}ms_r{int(drop_rate*100)}"
     else:
-        df_stress, stress_meta = apply_empirical_dropout_replay(df_raw, df_raw, seed=seed)
+        spec_all = SyntheticDropoutSpec(
+            method="empirical_replay",
+            expected_hz=float(cfg["dataset"]["expected_sampling_hz"]),
+            seed=seed,
+        )
         tag = "synthetic_empirical_replay"
 
-    prog = st.progress(0.0, text="Running synthetic LOSO stress test...")
+    prog = st.progress(0.0, text="Running held-out-only synthetic LOSO stress test...")
     exp = run_loso_experiment(
-        df_raw=df_stress,
+        df_raw=df_raw,
         sensor_columns=sensor_cols,
         sensor_config_name=f"all_4_imus_{tag}",
-        model_cfg=ModelConfig(name="random_forest", n_estimators=200, max_depth=14, random_state=seed),
-        window_spec=WindowSpec(unit_scale_to_ms=unit_scale),
-        quality_cfg=QualityConfig(short_gap_limit_ms=float(short_gap_ms)),
+        model_cfg=ModelConfig(
+            name=str(m_cfg.get("name", "random_forest")),
+            n_estimators=int(m_cfg["n_estimators"]),
+            max_depth=m_cfg.get("max_depth"),
+            min_samples_leaf=int(m_cfg.get("min_samples_leaf", 2)),
+            class_weight=m_cfg.get("class_weight"),
+            inner_cv_splits=int(m_cfg.get("inner_cv_splits", 5)),
+            random_state=seed,
+            n_jobs=int(m_cfg.get("n_jobs", -1)),
+        ),
+        window_spec=WindowSpec(
+            window_seconds=float(w_cfg["window_seconds"]),
+            stride_seconds=float(w_cfg["stride_seconds"]),
+            expected_hz=float(cfg["dataset"]["expected_sampling_hz"]),
+            fog_fraction_threshold=float(w_cfg["fog_fraction_threshold"]),
+            unit_scale_to_ms=unit_scale,
+        ),
+        quality_cfg=QualityConfig(
+            minimum_usable_channels=min(int(q_cfg["minimum_usable_channels"]), len(sensor_cols)),
+            short_gap_limit_ms=float(short_gap_ms),
+        ),
+        event_cfg=EventEvalConfig(
+            merge_gap_seconds=float(ev_cfg["merge_gap_seconds"]),
+            min_episode_seconds=float(ev_cfg["min_episode_seconds"]),
+            max_uncertain_bridge_ms=float(ev_cfg["max_uncertain_bridge_ms"]),
+            overlap_threshold=float(ev_cfg["overlap_threshold"]),
+            min_consecutive_fog_windows=int(ev_cfg.get("min_consecutive_fog_windows", 1)),
+        ),
         progress_callback=lambda idx, tot, subj: prog.progress(
             idx / max(1, tot), text=f"Synthetic LOSO Fold {idx}/{tot} (Subject {subj})"
         ),
+        test_corruption_spec=spec_all,
     )
     run_dir = export_experiment_bundle(
         exp=exp,
         output_dir=Path(cfg["reporting"]["results_dir"]) / "runs",
-        experiment_config={**cfg, "synthetic_stress_metadata": stress_meta},
+        experiment_config=cfg,
         dataset_sha256=compute_sha256(cfg["dataset"]["sensor_csv"]),
         seed=seed,
         run_id=tag,

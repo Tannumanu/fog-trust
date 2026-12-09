@@ -49,15 +49,18 @@ def main() -> None:
         min_episode_seconds=float(ev_cfg["min_episode_seconds"]),
         max_uncertain_bridge_ms=float(ev_cfg["max_uncertain_bridge_ms"]),
         overlap_threshold=float(ev_cfg["overlap_threshold"]),
+        min_consecutive_fog_windows=int(ev_cfg.get("min_consecutive_fog_windows", 1)),
     )
     rf_cfg = ModelConfig(
         name="random_forest",
         random_state=seed,
-        n_estimators=120,
+        n_estimators=int(m_cfg["n_estimators"]),
         max_depth=m_cfg.get("max_depth"),
         min_samples_leaf=int(m_cfg.get("min_samples_leaf", 2)),
         class_weight=m_cfg.get("class_weight"),
-        inner_cv_splits=3,
+        calibration_method=str(m_cfg.get("calibration_method", "sigmoid")),
+        inner_cv_splits=int(m_cfg.get("inner_cv_splits", 5)),
+        n_jobs=int(m_cfg.get("n_jobs", -1)),
     )
     out_root = Path(rep_cfg["results_dir"]) / "runs"
 

@@ -3,19 +3,19 @@
 experiments:
   stage1_baselines:
     description: "22-subject LOSO baselines on all 4 IMUs (natural FoG-STAR missingness)"
-    models: ["dummy", "logistic_regression", "random_forest"]
+    models: ["dummy", "logistic_regression", "random_forest", "hist_gb"]
     sensor_config: "all_4_imus"
     strategies: ["strategy_a_observed_only", "strategy_b_short_gap_interp", "strategy_d_trust_gate"]
 
   stage2_hierarchical_routing:
-    description: "Graceful sensor-subset fallback across audit-justified IMU tiers"
+    description: "Graceful sensor-subset fallback across audit-justified IMU tiers (empirical missingness order)"
     model: "random_forest"
     tiers:
       - "all_4_imus"
       - "ankles_and_back"
       - "dual_ankle"
-      - "ankleL_only"
       - "ankleR_only"
+      - "ankleL_only"
       - "back_only"
       - "wrist_only"
     strategies: ["strategy_c_hierarchical_fallback", "strategy_cd_fallback_plus_trust_gate"]
@@ -30,10 +30,16 @@ experiments:
   stage2_sensor_ablations:
     description: "Single-position sensor ablation under natural missingness"
     model: "random_forest"
-    sensor_configs: ["ankleR_only", "back_only", "wrist_only"]
+    sensor_configs: ["ankleL_only", "ankleR_only", "back_only", "wrist_only"]
 
   stage2_synthetic_ble_stress:
-    description: "Controlled synthetic Markov BLE burst stress tests (with 80% ankleL-back co-drop) + empirical dropout replay"
+    description: "Held-out-only synthetic Markov BLE burst stress tests (80% ankleL-back co-drop) + fold-isolated empirical replay"
     markov_burst_ms: [100, 250, 500, 1000]
     target_dropout_rate: 0.20
     empirical_replay_enabled: true
+
+  exp_r3_sensitivity:
+    description: "Sensitivity sweeps across window FoG label threshold, event overlap threshold, and persistence hysteresis"
+    fog_fraction_thresholds: [0.10, 0.25, 0.50]
+    overlap_thresholds: [0.1, 0.3]
+    min_consecutive_fog_windows: [1, 2]

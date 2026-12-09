@@ -22,6 +22,7 @@ class SyntheticDropoutSpec:
     ankleL_back_co_drop_prob: float = 0.80
     expected_hz: float = 60.0
     seed: int = 42
+    scale_burst_len: float | None = None
 
 
 def _extract_observed_trial_masks(

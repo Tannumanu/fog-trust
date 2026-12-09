@@ -70,22 +70,53 @@ if thr_path.exists():
     if "decision_threshold" in ft_df.columns and not ft_df.empty:
         med_thr = float(ft_df["decision_threshold"].median())
 
-saved_aurc_map = {
-    str(r["strategy_name"]): float(r["aurc"])
-    for _, r in summary_df.iterrows()
-    if pd.notna(r.get("aurc"))
+_STRATEGY_RANKING_MODE = {
+    "strategy_a_observed_only": "quality_only",
+    "strategy_b_short_gap_interp": "confidence_only",
+    "strategy_c_hierarchical_fallback": "confidence_only",
+    "strategy_d_trust_gate": "trust_2d",
+    "strategy_cd_fallback_plus_trust_gate": "trust_2d",
 }
 
 rc_dict = {}
 for sname, sgrp in win_preds.groupby("handling_strategy"):
+    sname_str = str(sname)
+    probs_col = (
+        sgrp["unmasked_probability"].to_numpy(dtype=float)
+        if "unmasked_probability" in sgrp.columns
+        else sgrp["predicted_probability"].to_numpy(dtype=float)
+    )
+    thr_col = (
+        sgrp["decision_threshold"].to_numpy(dtype=float)
+        if "decision_threshold" in sgrp.columns
+        else med_thr
+    )
+    q_col = (
+        sgrp["tier_quality_score"].to_numpy(dtype=float)
+        if (sname_str.startswith("strategy_c") and "tier_quality_score" in sgrp.columns)
+        else sgrp["sensor_quality_score"].to_numpy(dtype=float)
+    )
+    rej_mask = (
+        sgrp["dropout_abstained"].to_numpy(dtype=bool)
+        if "dropout_abstained" in sgrp.columns
+        else (sgrp["abstention_reason"].to_numpy() == "SENSOR_DROPOUT")
+    )
+    raw_miss_col = (
+        sgrp["raw_missing_fraction"].to_numpy(dtype=float)
+        if "raw_missing_fraction" in sgrp.columns
+        else None
+    )
     rc_df, aurc = compute_risk_coverage_curve(
         y_true=sgrp["y_fog"].to_numpy(),
-        probs=sgrp["predicted_probability"].to_numpy(),
-        quality_scores=sgrp["sensor_quality_score"].to_numpy(),
+        probs=probs_col,
+        quality_scores=q_col,
         quality_states=sgrp["sensor_quality_state"].to_numpy(),
-        decision_threshold=med_thr,
+        decision_threshold=thr_col,
+        ranking_mode=_STRATEGY_RANKING_MODE.get(sname_str, "trust_2d"),
+        quality_gate_reject_mask=rej_mask,
+        raw_missing_fraction=raw_miss_col,
     )
-    rc_dict[str(sname)] = (rc_df, saved_aurc_map.get(str(sname), aurc))
+    rc_dict[sname_str] = (rc_df, aurc)
 
 col_a, col_b = st.columns(2)
 with col_a:

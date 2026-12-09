@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any, Callable, Sequence
 
 import numpy as np
@@ -26,6 +26,11 @@ from fogtrust.robustness.strategies import (
     STRATEGY_D_TRUST_GATE,
     StrategySpec,
     apply_strategy_predictions,
+)
+from fogtrust.robustness.synthetic_dropout import (
+    SyntheticDropoutSpec,
+    apply_empirical_dropout_replay,
+    apply_markov_burst_dropout,
 )
 from fogtrust.evaluation.classification import compute_window_metrics
 from fogtrust.evaluation.coverage_risk import (
@@ -57,6 +62,7 @@ class LOSOExperimentOutput:
     efficiency_summary: dict[str, Any]
     fold_thresholds: pd.DataFrame
     gt_episodes: pd.DataFrame
+    actual_runtime_config: dict[str, Any] = field(default_factory=dict)
 
 
 def prepare_windows_and_features(
@@ -111,6 +117,7 @@ def run_loso_experiment(
     progress_callback: Callable[[int, int, int], None] | None = None,
     precomputed_interp_bundle: tuple[WindowDataset, pd.DataFrame, pd.DataFrame] | None = None,
     precomputed_no_interp_bundle: tuple[WindowDataset, pd.DataFrame, pd.DataFrame] | None = None,
+    test_corruption_spec: SyntheticDropoutSpec | None = None,
 ) -> LOSOExperimentOutput:
     """Execute strict Leave-One-Subject-Out evaluation with zero subject leakage.
 
@@ -173,6 +180,9 @@ def run_loso_experiment(
     unique_subjects = np.unique(groups)
     n_folds = len(unique_subjects)
 
+    eval_quality_interp = quality_df.copy()
+    eval_quality_no_interp = q_no_interp.copy()
+
     oof_probs_interp = np.full(len(y), np.nan, dtype=np.float64)
     oof_raw_interp = np.full(len(y), np.nan, dtype=np.float64)
     oof_probs_no_interp = np.full(len(y), np.nan, dtype=np.float64)
@@ -183,6 +193,7 @@ def run_loso_experiment(
     fold_conf_margin = np.full(len(y), 0.05, dtype=np.float64)
 
     fold_thresh_rows: list[dict[str, Any]] = []
+    fold_corruption_meta: list[dict[str, Any]] = []
     train_durations: list[float] = []
     representative_model: FittedFoldModel | None = None
     representative_X_test: pd.DataFrame | None = None
@@ -197,7 +208,7 @@ def run_loso_experiment(
         test_subjs = set(groups[test_idx].tolist())
         assert train_subjs.isdisjoint(test_subjs), "Subject leakage detected across train/test split!"
 
-        # Fit primary interpolated-window model strictly on training subjects
+        # Fit primary interpolated-window model strictly on clean/natural training subjects
         fitted_interp = fit_fold_model(
             X_train=X_df.iloc[train_idx],
             y_train=y[train_idx],
@@ -208,16 +219,74 @@ def run_loso_experiment(
             enable_calibration=enable_calibration,
             tune_thresholds=tune_thresholds,
         )
-        raw_i, cal_i = predict_raw_and_calibrated_probabilities(fitted_interp, X_df.iloc[test_idx])
+
+        # Optional test-only synthetic corruption applied STRICTLY to held-out participant
+        if test_corruption_spec is not None:
+            df_test_clean = df_raw[df_raw["subjectID"] == held_out_subject].copy()
+            if test_corruption_spec.method == "empirical_replay":
+                df_pool = df_raw[df_raw["subjectID"] != held_out_subject]
+                df_test_corr, corr_meta = apply_empirical_dropout_replay(
+                    df_test_clean,
+                    df_pool,
+                    seed=int(test_corruption_spec.seed) + fold_idx,
+                    scale_burst_len=test_corruption_spec.scale_burst_len,
+                )
+            elif test_corruption_spec.method == "markov_burst":
+                fold_spec = SyntheticDropoutSpec(
+                    method="markov_burst",
+                    mean_burst_ms=float(test_corruption_spec.mean_burst_ms),
+                    target_dropout_rate=float(test_corruption_spec.target_dropout_rate),
+                    correlate_ankleL_back=bool(test_corruption_spec.correlate_ankleL_back),
+                    ankleL_back_co_drop_prob=float(test_corruption_spec.ankleL_back_co_drop_prob),
+                    expected_hz=float(test_corruption_spec.expected_hz),
+                    seed=int(test_corruption_spec.seed) + fold_idx,
+                )
+                df_test_corr, corr_meta = apply_markov_burst_dropout(df_test_clean, spec=fold_spec)
+            else:
+                raise ValueError(f"Unsupported synthetic test corruption method: {test_corruption_spec.method!r}")
+
+            corr_meta["held_out_subject"] = held_out_subject
+            fold_corruption_meta.append(corr_meta)
+
+            w_ti, X_test_i, q_ti = prepare_windows_and_features(
+                df_test_corr,
+                sensor_columns=sensor_columns,
+                window_spec=wspec,
+                quality_cfg=qcfg,
+                use_short_gap_interp=any_interp,
+            )
+            assert len(X_test_i) == len(test_idx) and np.array_equal(w_ti.y, y[test_idx]), (
+                "Corrupted held-out test windows misaligned with clean LOSO fold indices!"
+            )
+            for col_q in q_ti.columns:
+                eval_quality_interp.iloc[test_idx, eval_quality_interp.columns.get_loc(col_q)] = q_ti[col_q].to_numpy()
+
+            if need_no_interp and any_interp:
+                _, X_test_ni, q_tni = prepare_windows_and_features(
+                    df_test_corr,
+                    sensor_columns=sensor_columns,
+                    window_spec=wspec,
+                    quality_cfg=qcfg,
+                    use_short_gap_interp=False,
+                )
+                for col_q in q_tni.columns:
+                    eval_quality_no_interp.iloc[test_idx, eval_quality_no_interp.columns.get_loc(col_q)] = q_tni[col_q].to_numpy()
+            else:
+                X_test_ni = X_test_i
+        else:
+            X_test_i = X_df.iloc[test_idx]
+            X_test_ni = X_no_interp.iloc[test_idx]
+
+        raw_i, cal_i = predict_raw_and_calibrated_probabilities(fitted_interp, X_test_i)
         oof_raw_interp[test_idx] = raw_i
         oof_probs_interp[test_idx] = cal_i
         train_durations.append(fitted_interp.train_duration_seconds)
 
         if representative_model is None and not fitted_interp.is_single_class_train:
             representative_model = fitted_interp
-            representative_X_test = X_df.iloc[test_idx]
+            representative_X_test = X_test_i
 
-        # Fit no-interp model only if needed and datasets actually differ
+        # Fit no-interp model only if training sets differ, otherwise reuse clean training model on X_test_ni
         if need_no_interp and any_interp and not X_no_interp.equals(X_df):
             fitted_no_interp = fit_fold_model(
                 X_train=X_no_interp.iloc[train_idx],
@@ -229,9 +298,11 @@ def run_loso_experiment(
                 enable_calibration=enable_calibration,
                 tune_thresholds=tune_thresholds,
             )
-            raw_ni, cal_ni = predict_raw_and_calibrated_probabilities(
-                fitted_no_interp, X_no_interp.iloc[test_idx]
-            )
+            raw_ni, cal_ni = predict_raw_and_calibrated_probabilities(fitted_no_interp, X_test_ni)
+            oof_raw_no_interp[test_idx] = raw_ni
+            oof_probs_no_interp[test_idx] = cal_ni
+        elif need_no_interp and test_corruption_spec is not None:
+            raw_ni, cal_ni = predict_raw_and_calibrated_probabilities(fitted_interp, X_test_ni)
             oof_raw_no_interp[test_idx] = raw_ni
             oof_probs_no_interp[test_idx] = cal_ni
         else:
@@ -280,6 +351,15 @@ def run_loso_experiment(
         }
     eff["mean_fold_train_seconds"] = round(float(np.mean(train_durations)), 3) if train_durations else 0.0
     eff["total_loso_train_seconds"] = round(float(np.sum(train_durations)), 3)
+    if fold_corruption_meta:
+        eff["test_only_corruption_applied"] = True
+        eff["test_only_corruption_method"] = test_corruption_spec.method if test_corruption_spec else None
+        eff["test_only_corruption_folds"] = len(fold_corruption_meta)
+        eff["test_only_mean_post_corruption_missing_pct"] = round(
+            float(np.mean([m.get("post_corruption_missing_pct", 0.0) for m in fold_corruption_meta])), 3
+        )
+    else:
+        eff["test_only_corruption_applied"] = False
 
     # Evaluate each strategy across the exact same held-out test universe
     predictions_by_strategy: dict[str, pd.DataFrame] = {}
@@ -294,8 +374,8 @@ def run_loso_experiment(
     for strat in strat_list:
         probs_vec = oof_probs_interp if strat.use_short_gap_interpolation else oof_probs_no_interp
         raw_probs_vec = oof_raw_interp if strat.use_short_gap_interpolation else oof_raw_no_interp
-        q_source = quality_df if strat.use_short_gap_interpolation else q_no_interp
-        w_source = wdata if strat.use_short_gap_interpolation else wdata_no_interp
+        q_source = eval_quality_interp if strat.use_short_gap_interpolation else eval_quality_no_interp
+        w_source = wdata if (strat.use_short_gap_interpolation or wdata_no_interp is wdata) else wdata_no_interp
 
         # Apply fold-specific tuned thresholds per window
         strat_parts: list[pd.DataFrame] = []
@@ -442,6 +522,17 @@ def run_loso_experiment(
             "event_recall": participant_bootstrap_ci(fold_df, "event_recall", seed=mcfg.random_state),
         }
 
+    actual_cfg: dict[str, Any] = {
+        "model": asdict(mcfg),
+        "windowing": asdict(wspec),
+        "quality": asdict(qcfg),
+        "event_evaluation": asdict(ecfg),
+        "enable_calibration": bool(enable_calibration),
+        "tune_thresholds": bool(tune_thresholds),
+        "strategies": [s.name for s in strat_list],
+        "test_corruption": asdict(test_corruption_spec) if test_corruption_spec is not None else None,
+    }
+
     return LOSOExperimentOutput(
         model_name=mcfg.name,
         sensor_config_name=sensor_config_name,
@@ -457,4 +548,5 @@ def run_loso_experiment(
         efficiency_summary=eff,
         fold_thresholds=pd.DataFrame.from_records(fold_thresh_rows),
         gt_episodes=gt_episodes,
+        actual_runtime_config=actual_cfg,
     )

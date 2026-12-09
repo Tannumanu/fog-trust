@@ -26,10 +26,14 @@ def main() -> None:
     parser.add_argument(
         "--models",
         nargs="+",
-        default=["dummy", "logistic_regression", "random_forest"],
+        default=["dummy", "logistic_regression", "random_forest", "hist_gb"],
         help="Baseline models to evaluate.",
     )
     parser.add_argument("--sensor-config", default="all_4_imus")
+    parser.add_argument("--min-consecutive-fog", type=int, default=None)
+    parser.add_argument("--fog-fraction-threshold", type=float, default=None)
+    parser.add_argument("--overlap-threshold", type=float, default=None)
+    parser.add_argument("--run-prefix", default="stage1")
     args = parser.parse_args()
 
     cfg = load_config(args.config)
@@ -52,11 +56,26 @@ def main() -> None:
     sensor_cols = get_sensor_columns_for_positions(df_raw.columns, positions=positions)
 
     unit_scale = 1000.0 if ds_cfg.get("timestamp_unit", "seconds") == "seconds" else 1.0
+    fog_thr = (
+        float(args.fog_fraction_threshold)
+        if args.fog_fraction_threshold is not None
+        else float(w_cfg["fog_fraction_threshold"])
+    )
+    ov_thr = (
+        float(args.overlap_threshold)
+        if args.overlap_threshold is not None
+        else float(ev_cfg["overlap_threshold"])
+    )
+    min_consec = (
+        int(args.min_consecutive_fog)
+        if args.min_consecutive_fog is not None
+        else int(ev_cfg.get("min_consecutive_fog_windows", 1))
+    )
     wspec = WindowSpec(
         window_seconds=float(w_cfg["window_seconds"]),
         stride_seconds=float(w_cfg["stride_seconds"]),
         expected_hz=float(ds_cfg["expected_sampling_hz"]),
-        fog_fraction_threshold=float(w_cfg["fog_fraction_threshold"]),
+        fog_fraction_threshold=fog_thr,
         unit_scale_to_ms=unit_scale,
     )
     qcfg = QualityConfig(
@@ -67,7 +86,8 @@ def main() -> None:
         merge_gap_seconds=float(ev_cfg["merge_gap_seconds"]),
         min_episode_seconds=float(ev_cfg["min_episode_seconds"]),
         max_uncertain_bridge_ms=float(ev_cfg["max_uncertain_bridge_ms"]),
-        overlap_threshold=float(ev_cfg["overlap_threshold"]),
+        overlap_threshold=ov_thr,
+        min_consecutive_fog_windows=min_consec,
     )
 
     out_root = Path(rep_cfg["results_dir"]) / "runs"
@@ -92,6 +112,8 @@ def main() -> None:
             min_samples_leaf=int(m_cfg.get("min_samples_leaf", 2)),
             class_weight=m_cfg.get("class_weight"),
             calibration_method=str(m_cfg.get("calibration_method", "sigmoid")),
+            inner_cv_splits=int(m_cfg.get("inner_cv_splits", 5)),
+            n_jobs=int(m_cfg.get("n_jobs", -1)),
         )
         exp = run_loso_experiment(
             df_raw=df_raw,
@@ -115,7 +137,7 @@ def main() -> None:
             experiment_config=cfg,
             dataset_sha256=dataset_sha,
             seed=seed,
-            run_id=f"stage1_{model_name}_{args.sensor_config}",
+            run_id=f"{args.run_prefix}_{model_name}_{args.sensor_config}",
         )
         print(f"[SAVED] {run_dir}")
         for sname, pm in exp.pooled_metrics_by_strategy.items():
