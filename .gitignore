@@ -20,6 +20,7 @@ models/
 *.pt
 *.onnx
 results/runs/
+results/archive_pre_audit_v0/
 results/*.csv
 results/*.parquet
 
