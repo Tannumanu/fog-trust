@@ -109,6 +109,7 @@ def run_hierarchical_routing_loso(
     enable_confidence_gate_combo: bool = True,
     progress_callback: Callable[[int, int, int], None] | None = None,
     test_corruption_spec: SyntheticDropoutSpec | None = None,
+    fold_tier_models_cache: dict[int, dict[str, FittedFoldModel]] | None = None,
 ) -> LOSOExperimentOutput:
     """Evaluate Strategy C (Hierarchical Fallback) and Strategy C+D (Fallback + Trust Gate)."""
     mcfg = model_cfg or ModelConfig()
@@ -181,39 +182,53 @@ def run_hierarchical_routing_loso(
         fold_ids[test_idx] = held_out_subject
 
         # Train one specialist per tier strictly on training windows where that tier is available
-        tier_models: dict[str, FittedFoldModel] = {}
-        fold_train_sec = 0.0
-        for tier in sorted_tiers:
-            t_cols = tier_cols_map[tier.name]
-            if not t_cols:
-                continue
-            t_avail_train = tier_avail_masks[tier.name][train_idx]
-            if np.sum(t_avail_train) >= 20 and len(np.unique(y[train_idx][t_avail_train])) == 2:
-                fit_idx = train_idx[t_avail_train]
-            elif np.sum(t_avail_train) >= 20:
-                fit_idx = train_idx[t_avail_train]
-            else:
-                fit_idx = train_idx
-
-            fitted_t = fit_fold_model(
-                X_train=X_full.iloc[fit_idx][t_cols],
-                y_train=y[fit_idx],
-                groups_train=groups[fit_idx],
-                model_cfg=mcfg,
-                quality_scores_train=tier_quality_scores_map[tier.name][fit_idx],
-                default_quality_threshold=qcfg.insufficient_score_threshold,
-                enable_calibration=True,
-                tune_thresholds=True,
-            )
-            tier_models[tier.name] = fitted_t
-            fold_train_sec += fitted_t.train_duration_seconds
-            if fold_idx == 0:
+        if fold_tier_models_cache is not None and held_out_subject in fold_tier_models_cache:
+            tier_models = fold_tier_models_cache[held_out_subject]
+            fold_train_sec = sum(fm.train_duration_seconds for fm in tier_models.values())
+            if fold_idx == 0 and not rep_tier_sizes:
                 import joblib, tempfile
                 from pathlib import Path
                 with tempfile.TemporaryDirectory() as tmpd:
-                    tp = Path(tmpd) / f"{tier.name}.joblib"
-                    joblib.dump({"estimator": fitted_t.estimator, "calibrator": fitted_t.calibrator}, tp, compress=0)
-                    rep_tier_sizes[tier.name] = int(tp.stat().st_size)
+                    for tname, fitted_t in tier_models.items():
+                        tp = Path(tmpd) / f"{tname}.joblib"
+                        joblib.dump({"estimator": fitted_t.estimator, "calibrator": fitted_t.calibrator}, tp, compress=0)
+                        rep_tier_sizes[tname] = int(tp.stat().st_size)
+        else:
+            tier_models = {}
+            fold_train_sec = 0.0
+            for tier in sorted_tiers:
+                t_cols = tier_cols_map[tier.name]
+                if not t_cols:
+                    continue
+                t_avail_train = tier_avail_masks[tier.name][train_idx]
+                if np.sum(t_avail_train) >= 20 and len(np.unique(y[train_idx][t_avail_train])) == 2:
+                    fit_idx = train_idx[t_avail_train]
+                elif np.sum(t_avail_train) >= 20:
+                    fit_idx = train_idx[t_avail_train]
+                else:
+                    fit_idx = train_idx
+
+                fitted_t = fit_fold_model(
+                    X_train=X_full.iloc[fit_idx][t_cols],
+                    y_train=y[fit_idx],
+                    groups_train=groups[fit_idx],
+                    model_cfg=mcfg,
+                    quality_scores_train=tier_quality_scores_map[tier.name][fit_idx],
+                    default_quality_threshold=qcfg.insufficient_score_threshold,
+                    enable_calibration=True,
+                    tune_thresholds=True,
+                )
+                tier_models[tier.name] = fitted_t
+                fold_train_sec += fitted_t.train_duration_seconds
+                if fold_idx == 0:
+                    import joblib, tempfile
+                    from pathlib import Path
+                    with tempfile.TemporaryDirectory() as tmpd:
+                        tp = Path(tmpd) / f"{tier.name}.joblib"
+                        joblib.dump({"estimator": fitted_t.estimator, "calibrator": fitted_t.calibrator}, tp, compress=0)
+                        rep_tier_sizes[tier.name] = int(tp.stat().st_size)
+            if fold_tier_models_cache is not None:
+                fold_tier_models_cache[held_out_subject] = tier_models
 
         train_durations.append(fold_train_sec)
 

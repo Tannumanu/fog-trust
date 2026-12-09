@@ -75,7 +75,8 @@ def main() -> None:
     out_root = Path(rep_cfg["results_dir"]) / "runs"
 
     # 1. Stage 2 Upgrade 3: Hierarchical Sensor-Subset Routing (Strategy C & C+D)
-    print("\n=== [1/4] Hierarchical Sensor-Subset Routing (Strategy C & C+D) ===", flush=True)
+    print("\n=== [1/5] Hierarchical Sensor-Subset Routing (Strategy C & C+D) ===", flush=True)
+    hier_tier_cache: dict = {}
     hier_exp = run_hierarchical_routing_loso(
         df_raw=df_raw,
         model_cfg=rf_cfg,
@@ -83,6 +84,7 @@ def main() -> None:
         quality_cfg=QualityConfig(minimum_usable_channels=int(q_cfg["minimum_usable_channels"]), short_gap_limit_ms=float(q_cfg["short_gap_limit_ms"])),
         event_cfg=ecfg,
         progress_callback=lambda idx, tot, subj: print(f"  Fold {idx:02d}/{tot} (subj={subj})", flush=True),
+        fold_tier_models_cache=hier_tier_cache,
     )
     hier_dir = export_experiment_bundle(
         exp=hier_exp,
@@ -103,7 +105,7 @@ def main() -> None:
         )
 
     # 2. Reference Benchmark: Single-Ankle Left Gyroscope under LOSO (protocol comparison)
-    print("\n=== [2/4] Reference Protocol: Single-Ankle Left Gyroscope (LOSO) ===", flush=True)
+    print("\n=== [2/5] Reference Protocol: Single-Ankle Left Gyroscope (LOSO) ===", flush=True)
     ref_cols = get_sensor_columns_for_positions(df_raw.columns, positions=["ankleL"], sensors=["gyro"])
     ref_exp = run_loso_experiment(
         df_raw=df_raw,
@@ -125,7 +127,7 @@ def main() -> None:
     print(f"[SAVED] {ref_dir}")
 
     # 3. Sensor-Position Ablations (ankleL_only, ankleR_only, back_only, wrist_only)
-    print("\n=== [3/4] Sensor-Position Ablations (ankleL, ankleR, back, wrist) ===", flush=True)
+    print("\n=== [3/5] Sensor-Position Ablations (ankleL, ankleR, back, wrist) ===", flush=True)
     for pos in ("ankleL", "ankleR", "back", "wrist"):
         p_cols = get_sensor_columns_for_positions(df_raw.columns, positions=[pos])
         p_exp = run_loso_experiment(
@@ -149,7 +151,17 @@ def main() -> None:
     # 4. Controlled Test-Only Synthetic BLE Burst Stress Tests (4-IMU RF + Hierarchical Routing C & C+D)
     print("\n=== [4/5] Test-Only Synthetic BLE Stress Tests (Markov 100/250/500/1000ms & Empirical Replay) ===", flush=True)
     all_sensor_cols = get_sensor_columns_for_positions(df_raw.columns)
+    qcfg_all = QualityConfig(minimum_usable_channels=int(q_cfg["minimum_usable_channels"]), short_gap_limit_ms=float(q_cfg["short_gap_limit_ms"]))
+    four_imu_bundle = prepare_windows_and_features(
+        df_raw=df_raw,
+        sensor_columns=all_sensor_cols,
+        window_spec=wspec,
+        quality_cfg=qcfg_all,
+        use_short_gap_interp=True,
+    )
+    rf_4imu_cache: dict = {}
     for burst_ms in (100, 250, 500, 1000):
+        print(f"  Running test-only Markov {burst_ms}ms...", flush=True)
         spec = SyntheticDropoutSpec(
             method="markov_burst",
             mean_burst_ms=float(burst_ms),
@@ -165,9 +177,11 @@ def main() -> None:
             sensor_config_name=f"synthetic_markov_{burst_ms}ms",
             model_cfg=rf_cfg,
             window_spec=wspec,
-            quality_cfg=QualityConfig(minimum_usable_channels=int(q_cfg["minimum_usable_channels"]), short_gap_limit_ms=float(q_cfg["short_gap_limit_ms"])),
+            quality_cfg=qcfg_all,
             event_cfg=ecfg,
+            precomputed_interp_bundle=four_imu_bundle,
             test_corruption_spec=spec,
+            fold_models_cache=rf_4imu_cache,
         )
         export_experiment_bundle(
             exp=s_exp,
@@ -179,6 +193,7 @@ def main() -> None:
         )
 
     # Hierarchical Routing (Strategy C & C+D) under 500ms correlated Markov BLE burst stress test
+    print("  Running test-only Hierarchical Markov 500ms...", flush=True)
     hier_markov_spec = SyntheticDropoutSpec(
         method="markov_burst",
         mean_burst_ms=500.0,
@@ -192,9 +207,10 @@ def main() -> None:
         df_raw=df_raw,
         model_cfg=rf_cfg,
         window_spec=wspec,
-        quality_cfg=QualityConfig(minimum_usable_channels=int(q_cfg["minimum_usable_channels"]), short_gap_limit_ms=float(q_cfg["short_gap_limit_ms"])),
+        quality_cfg=qcfg_all,
         event_cfg=ecfg,
         test_corruption_spec=hier_markov_spec,
+        fold_tier_models_cache=hier_tier_cache,
     )
     export_experiment_bundle(
         exp=hier_markov_exp,
@@ -206,6 +222,7 @@ def main() -> None:
     )
 
     # Method A: Fold-isolated Empirical Dropout Replay stress test (4-IMU RF + Hierarchical Routing)
+    print("  Running fold-isolated Empirical Replay (4-IMU & Hierarchical)...", flush=True)
     emp_spec = SyntheticDropoutSpec(
         method="empirical_replay",
         expected_hz=float(ds_cfg["expected_sampling_hz"]),
@@ -217,9 +234,11 @@ def main() -> None:
         sensor_config_name="synthetic_empirical_replay",
         model_cfg=rf_cfg,
         window_spec=wspec,
-        quality_cfg=QualityConfig(minimum_usable_channels=int(q_cfg["minimum_usable_channels"]), short_gap_limit_ms=float(q_cfg["short_gap_limit_ms"])),
+        quality_cfg=qcfg_all,
         event_cfg=ecfg,
+        precomputed_interp_bundle=four_imu_bundle,
         test_corruption_spec=emp_spec,
+        fold_models_cache=rf_4imu_cache,
     )
     export_experiment_bundle(
         exp=emp_exp,
@@ -234,9 +253,10 @@ def main() -> None:
         df_raw=df_raw,
         model_cfg=rf_cfg,
         window_spec=wspec,
-        quality_cfg=QualityConfig(minimum_usable_channels=int(q_cfg["minimum_usable_channels"]), short_gap_limit_ms=float(q_cfg["short_gap_limit_ms"])),
+        quality_cfg=qcfg_all,
         event_cfg=ecfg,
         test_corruption_spec=emp_spec,
+        fold_tier_models_cache=hier_tier_cache,
     )
     export_experiment_bundle(
         exp=hier_emp_exp,
@@ -249,10 +269,7 @@ def main() -> None:
 
     # 5. Compute held-out permutation importance with IDENTICAL unified RF config
     print("\n=== [5/5] Held-Out LOSO Permutation Importance ===", flush=True)
-    wdata, X_df, _ = prepare_windows_and_features(
-        df_raw, sensor_columns=all_sensor_cols, window_spec=wspec,
-        quality_cfg=QualityConfig(minimum_usable_channels=int(q_cfg["minimum_usable_channels"]), short_gap_limit_ms=float(q_cfg["short_gap_limit_ms"])),
-    )
+    wdata, X_df, _ = four_imu_bundle
     imp_df = compute_loso_permutation_importance(
         wdata=wdata,
         X_df=X_df,

@@ -191,3 +191,25 @@ def test_empirical_replay_inside_loso_excludes_held_out_subject() -> None:
     # Subject 1's own back_acc_x missing pattern must NOT be replayed onto Subject 1's later clean windows (> 120 samples)!
     s1_late = p3[(p3["subjectID"] == 1) & (p3["window_start_ms"] >= 1000.0)]
     assert (s1_late["raw_missing_fraction"] == 0.0).all()
+
+
+def test_fold_models_cache_produces_bit_identical_predictions() -> None:
+    df = _make_multi_subject_synthetic_df(n_subjects=4, n_per_subj=360)
+    cols = [c for c in df.columns if c.startswith(("ankleL_", "back_"))]
+    mcfg = ModelConfig(name="random_forest", n_estimators=10, max_depth=5, random_state=42, n_jobs=1)
+    wspec = WindowSpec(window_seconds=2.0, stride_seconds=0.5, expected_hz=60.0)
+    spec = SyntheticDropoutSpec(method="markov_burst", mean_burst_ms=250.0, target_dropout_rate=0.2, seed=42)
+
+    cache: dict = {}
+    # Warm cache on clean, then reuse on corrupted test folds
+    _ = run_loso_experiment(df_raw=df, sensor_columns=cols, model_cfg=mcfg, window_spec=wspec, fold_models_cache=cache)
+    out_cached = run_loso_experiment(
+        df_raw=df, sensor_columns=cols, model_cfg=mcfg, window_spec=wspec, test_corruption_spec=spec, fold_models_cache=cache
+    )
+    out_fresh = run_loso_experiment(
+        df_raw=df, sensor_columns=cols, model_cfg=mcfg, window_spec=wspec, test_corruption_spec=spec
+    )
+    pd.testing.assert_frame_equal(
+        out_cached.predictions_by_strategy["strategy_d_trust_gate"],
+        out_fresh.predictions_by_strategy["strategy_d_trust_gate"],
+    )

@@ -118,6 +118,7 @@ def run_loso_experiment(
     precomputed_interp_bundle: tuple[WindowDataset, pd.DataFrame, pd.DataFrame] | None = None,
     precomputed_no_interp_bundle: tuple[WindowDataset, pd.DataFrame, pd.DataFrame] | None = None,
     test_corruption_spec: SyntheticDropoutSpec | None = None,
+    fold_models_cache: dict[int, tuple[FittedFoldModel, FittedFoldModel | None]] | None = None,
 ) -> LOSOExperimentOutput:
     """Execute strict Leave-One-Subject-Out evaluation with zero subject leakage.
 
@@ -208,17 +209,34 @@ def run_loso_experiment(
         test_subjs = set(groups[test_idx].tolist())
         assert train_subjs.isdisjoint(test_subjs), "Subject leakage detected across train/test split!"
 
-        # Fit primary interpolated-window model strictly on clean/natural training subjects
-        fitted_interp = fit_fold_model(
-            X_train=X_df.iloc[train_idx],
-            y_train=y[train_idx],
-            groups_train=groups[train_idx],
-            model_cfg=mcfg,
-            quality_scores_train=quality_df["sensor_quality_score"].to_numpy()[train_idx],
-            default_quality_threshold=qcfg.insufficient_score_threshold,
-            enable_calibration=enable_calibration,
-            tune_thresholds=tune_thresholds,
-        )
+        # Fit (or reuse cached bit-exact) primary interpolated-window model strictly on clean/natural training subjects
+        if fold_models_cache is not None and held_out_subject in fold_models_cache:
+            fitted_interp, cached_no_interp = fold_models_cache[held_out_subject]
+        else:
+            fitted_interp = fit_fold_model(
+                X_train=X_df.iloc[train_idx],
+                y_train=y[train_idx],
+                groups_train=groups[train_idx],
+                model_cfg=mcfg,
+                quality_scores_train=quality_df["sensor_quality_score"].to_numpy()[train_idx],
+                default_quality_threshold=qcfg.insufficient_score_threshold,
+                enable_calibration=enable_calibration,
+                tune_thresholds=tune_thresholds,
+            )
+            cached_no_interp = None
+            if need_no_interp and any_interp and not X_no_interp.equals(X_df):
+                cached_no_interp = fit_fold_model(
+                    X_train=X_no_interp.iloc[train_idx],
+                    y_train=y[train_idx],
+                    groups_train=groups[train_idx],
+                    model_cfg=mcfg,
+                    quality_scores_train=q_no_interp["sensor_quality_score"].to_numpy()[train_idx],
+                    default_quality_threshold=qcfg.insufficient_score_threshold,
+                    enable_calibration=enable_calibration,
+                    tune_thresholds=tune_thresholds,
+                )
+            if fold_models_cache is not None:
+                fold_models_cache[held_out_subject] = (fitted_interp, cached_no_interp)
 
         # Optional test-only synthetic corruption applied STRICTLY to held-out participant
         if test_corruption_spec is not None:
@@ -286,17 +304,21 @@ def run_loso_experiment(
             representative_model = fitted_interp
             representative_X_test = X_test_i
 
-        # Fit no-interp model only if training sets differ, otherwise reuse clean training model on X_test_ni
+        # Use cached/fitted no-interp model if training sets differ, otherwise reuse clean training model on X_test_ni
         if need_no_interp and any_interp and not X_no_interp.equals(X_df):
-            fitted_no_interp = fit_fold_model(
-                X_train=X_no_interp.iloc[train_idx],
-                y_train=y[train_idx],
-                groups_train=groups[train_idx],
-                model_cfg=mcfg,
-                quality_scores_train=q_no_interp["sensor_quality_score"].to_numpy()[train_idx],
-                default_quality_threshold=qcfg.insufficient_score_threshold,
-                enable_calibration=enable_calibration,
-                tune_thresholds=tune_thresholds,
+            fitted_no_interp = (
+                cached_no_interp
+                if cached_no_interp is not None
+                else fit_fold_model(
+                    X_train=X_no_interp.iloc[train_idx],
+                    y_train=y[train_idx],
+                    groups_train=groups[train_idx],
+                    model_cfg=mcfg,
+                    quality_scores_train=q_no_interp["sensor_quality_score"].to_numpy()[train_idx],
+                    default_quality_threshold=qcfg.insufficient_score_threshold,
+                    enable_calibration=enable_calibration,
+                    tune_thresholds=tune_thresholds,
+                )
             )
             raw_ni, cal_ni = predict_raw_and_calibrated_probabilities(fitted_no_interp, X_test_ni)
             oof_raw_no_interp[test_idx] = raw_ni

@@ -70,9 +70,9 @@ def build_estimator(cfg: ModelConfig) -> Pipeline:
             ]
         )
     if name in {"hist_gb", "hist_gradient_boosting"}:
-        # Boosted trees operate at shallower depth (<=6) and fewer iterations than RF
-        gb_depth = min(int(cfg.max_depth), 6) if cfg.max_depth is not None else 6
-        gb_iters = min(int(cfg.n_estimators), 100)
+        # Boosted trees operate cleanly with shallower depth (<=5), 15 leaves, and 64 bins (~4x faster)
+        gb_depth = min(int(cfg.max_depth), 5) if cfg.max_depth is not None else 5
+        gb_iters = min(int(cfg.n_estimators), 60)
         return Pipeline(
             [
                 (
@@ -80,6 +80,8 @@ def build_estimator(cfg: ModelConfig) -> Pipeline:
                     HistGradientBoostingClassifier(
                         max_iter=gb_iters,
                         max_depth=gb_depth,
+                        max_leaf_nodes=15,
+                        max_bins=64,
                         min_samples_leaf=max(cfg.min_samples_leaf, 20),
                         learning_rate=0.1,
                         early_stopping=False,
