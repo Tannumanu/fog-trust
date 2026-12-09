@@ -1,0 +1,1012 @@
+{
+  "dataset": {
+    "name": "FoG-STAR",
+    "sensor_csv": "data\\raw\\FoG-STAR\\sensor_data.csv",
+    "sensor_csv_sha256": "888875133fef386affddd0a5864f122d527d8d7bc588a69905cc0871bef53477",
+    "clinical": {
+      "present": true,
+      "sha256": "91aa90f70e25d33d395077d21f2291de202809fecae0ff680f1522f942f5ead5",
+      "rows": 22,
+      "columns": [
+        "subjectID",
+        "age",
+        "gender",
+        "disease_duration",
+        "h_y",
+        "updrs_iii",
+        "fog_q",
+        "moca",
+        "fes-i",
+        "pdq8"
+      ],
+      "schema_valid": true,
+      "warnings": [],
+      "errors": []
+    }
+  },
+  "runtime": {
+    "timestamp_utc": "2026-12-08T16:36:18.525145+00:00",
+    "python_version": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+    "packages": {
+      "streamlit": "1.68.0",
+      "pandas": "2.3.3",
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "scikit-learn": "1.9.1",
+      "plotly": "6.9.0",
+      "joblib": "1.6.0",
+      "pyyaml": "6.0.4"
+    }
+  },
+  "schema": {
+    "is_valid": true,
+    "row_count": 329027,
+    "column_count": 31,
+    "columns": [
+      "timestamp",
+      "ankleL_acc_x",
+      "ankleL_acc_y",
+      "ankleL_acc_z",
+      "ankleL_gyro_x",
+      "ankleL_gyro_y",
+      "ankleL_gyro_z",
+      "ankleR_acc_x",
+      "ankleR_acc_y",
+      "ankleR_acc_z",
+      "ankleR_gyro_x",
+      "ankleR_gyro_y",
+      "ankleR_gyro_z",
+      "back_acc_x",
+      "back_acc_y",
+      "back_acc_z",
+      "back_gyro_x",
+      "back_gyro_y",
+      "back_gyro_z",
+      "wrist_acc_x",
+      "wrist_acc_y",
+      "wrist_acc_z",
+      "wrist_gyro_x",
+      "wrist_gyro_y",
+      "wrist_gyro_z",
+      "activity",
+      "fog",
+      "fog_severity",
+      "subjectID",
+      "sessionID",
+      "taskID"
+    ],
+    "dtypes": {
+      "timestamp": "float64",
+      "ankleL_acc_x": "float64",
+      "ankleL_acc_y": "float64",
+      "ankleL_acc_z": "float64",
+      "ankleL_gyro_x": "float64",
+      "ankleL_gyro_y": "float64",
+      "ankleL_gyro_z": "float64",
+      "ankleR_acc_x": "float64",
+      "ankleR_acc_y": "float64",
+      "ankleR_acc_z": "float64",
+      "ankleR_gyro_x": "float64",
+      "ankleR_gyro_y": "float64",
+      "ankleR_gyro_z": "float64",
+      "back_acc_x": "float64",
+      "back_acc_y": "float64",
+      "back_acc_z": "float64",
+      "back_gyro_x": "float64",
+      "back_gyro_y": "float64",
+      "back_gyro_z": "float64",
+      "wrist_acc_x": "float64",
+      "wrist_acc_y": "float64",
+      "wrist_acc_z": "float64",
+      "wrist_gyro_x": "float64",
+      "wrist_gyro_y": "float64",
+      "wrist_gyro_z": "float64",
+      "activity": "int64",
+      "fog": "int64",
+      "fog_severity": "int64",
+      "subjectID": "int64",
+      "sessionID": "int64",
+      "taskID": "int64"
+    },
+    "missing_required_columns": [],
+    "unexpected_columns": [],
+    "warnings": [],
+    "errors": []
+  },
+  "counts": {
+    "subjects": 22,
+    "subject_ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22
+    ],
+    "unique_trials_subject_session_task": 106,
+    "approx_total_recording_hours": 1.523,
+    "fog_samples": 64327,
+    "no_fog_samples": 264700,
+    "fog_sample_pct": 19.5507,
+    "raw_fog_value_counts": {
+      "0": 264700,
+      "1": 64327
+    }
+  },
+  "timestamps": {
+    "expected_hz": 60.0,
+    "expected_dt_ms": 16.6667,
+    "detected_timestamp_unit": "seconds",
+    "unit_scale_to_ms": 1000.0,
+    "total_intervals": 328921,
+    "non_monotonic_count": 0,
+    "duplicate_count": 0,
+    "large_jump_count": 0,
+    "jump_threshold_ms": 25.0,
+    "min_dt_ms": 16.6667,
+    "p05_dt_ms": 16.6667,
+    "median_dt_ms": 16.6667,
+    "mean_dt_ms": 16.6667,
+    "p95_dt_ms": 16.6667,
+    "max_dt_ms": 16.6667,
+    "estimated_hz_from_median": 60.0
+  },
+  "missingness": {
+    "per_channel": {
+      "ankleL_acc_x": {
+        "missing_count": 10236,
+        "missing_pct": 3.111
+      },
+      "ankleL_acc_y": {
+        "missing_count": 10236,
+        "missing_pct": 3.111
+      },
+      "ankleL_acc_z": {
+        "missing_count": 10236,
+        "missing_pct": 3.111
+      },
+      "ankleL_gyro_x": {
+        "missing_count": 10236,
+        "missing_pct": 3.111
+      },
+      "ankleL_gyro_y": {
+        "missing_count": 10236,
+        "missing_pct": 3.111
+      },
+      "ankleL_gyro_z": {
+        "missing_count": 10236,
+        "missing_pct": 3.111
+      },
+      "ankleR_acc_x": {
+        "missing_count": 9490,
+        "missing_pct": 2.8843
+      },
+      "ankleR_acc_y": {
+        "missing_count": 11771,
+        "missing_pct": 3.5775
+      },
+      "ankleR_acc_z": {
+        "missing_count": 11771,
+        "missing_pct": 3.5775
+      },
+      "ankleR_gyro_x": {
+        "missing_count": 11771,
+        "missing_pct": 3.5775
+      },
+      "ankleR_gyro_y": {
+        "missing_count": 11771,
+        "missing_pct": 3.5775
+      },
+      "ankleR_gyro_z": {
+        "missing_count": 11771,
+        "missing_pct": 3.5775
+      },
+      "back_acc_x": {
+        "missing_count": 24120,
+        "missing_pct": 7.3307
+      },
+      "back_acc_y": {
+        "missing_count": 25462,
+        "missing_pct": 7.7386
+      },
+      "back_acc_z": {
+        "missing_count": 25462,
+        "missing_pct": 7.7386
+      },
+      "back_gyro_x": {
+        "missing_count": 27016,
+        "missing_pct": 8.2109
+      },
+      "back_gyro_y": {
+        "missing_count": 27016,
+        "missing_pct": 8.2109
+      },
+      "back_gyro_z": {
+        "missing_count": 27016,
+        "missing_pct": 8.2109
+      },
+      "wrist_acc_x": {
+        "missing_count": 10211,
+        "missing_pct": 3.1034
+      },
+      "wrist_acc_y": {
+        "missing_count": 10211,
+        "missing_pct": 3.1034
+      },
+      "wrist_acc_z": {
+        "missing_count": 11465,
+        "missing_pct": 3.4845
+      },
+      "wrist_gyro_x": {
+        "missing_count": 16122,
+        "missing_pct": 4.8999
+      },
+      "wrist_gyro_y": {
+        "missing_count": 11465,
+        "missing_pct": 3.4845
+      },
+      "wrist_gyro_z": {
+        "missing_count": 11465,
+        "missing_pct": 3.4845
+      }
+    },
+    "axis_mismatch_rows_within_modality": {
+      "ankleL_acc": 0,
+      "ankleL_gyro": 0,
+      "ankleR_acc": 2281,
+      "ankleR_gyro": 0,
+      "back_acc": 1342,
+      "back_gyro": 0,
+      "wrist_acc": 1254,
+      "wrist_gyro": 4657
+    },
+    "stream_matrices": {
+      "within_node_stats": {
+        "ankleL": {
+          "any_channel_missing_pct": 3.111,
+          "all_channels_missing_pct": 3.111,
+          "partial_axis_missing_rows": 0,
+          "acc_missing_pct": 3.111,
+          "gyro_missing_pct": 3.111,
+          "acc_and_gyro_simultaneous_pct": 3.111
+        },
+        "ankleR": {
+          "any_channel_missing_pct": 3.5775,
+          "all_channels_missing_pct": 2.8843,
+          "partial_axis_missing_rows": 2281,
+          "acc_missing_pct": 3.5775,
+          "gyro_missing_pct": 3.5775,
+          "acc_and_gyro_simultaneous_pct": 3.5775
+        },
+        "back": {
+          "any_channel_missing_pct": 8.6187,
+          "all_channels_missing_pct": 7.3307,
+          "partial_axis_missing_rows": 4238,
+          "acc_missing_pct": 7.7386,
+          "gyro_missing_pct": 8.2109,
+          "acc_and_gyro_simultaneous_pct": 7.3307
+        },
+        "wrist": {
+          "any_channel_missing_pct": 4.8999,
+          "all_channels_missing_pct": 3.1034,
+          "partial_axis_missing_rows": 5911,
+          "acc_missing_pct": 3.4845,
+          "gyro_missing_pct": 4.8999,
+          "acc_and_gyro_simultaneous_pct": 3.4845
+        }
+      },
+      "cross_node_phi_correlation": {
+        "ankleL": {
+          "ankleL": 1.0,
+          "ankleR": 0.2775,
+          "back": 0.4799,
+          "wrist": -0.0407
+        },
+        "ankleR": {
+          "ankleL": 0.2775,
+          "ankleR": 1.0,
+          "back": 0.2059,
+          "wrist": -0.0437
+        },
+        "back": {
+          "ankleL": 0.4799,
+          "ankleR": 0.2059,
+          "back": 1.0,
+          "wrist": 0.0895
+        },
+        "wrist": {
+          "ankleL": -0.0407,
+          "ankleR": -0.0437,
+          "back": 0.0895,
+          "wrist": 1.0
+        }
+      },
+      "conditional_p_col_missing_given_row_missing": {
+        "ankleL": {
+          "ankleL": 1.0,
+          "ankleR": 0.3234,
+          "back": 0.8377,
+          "wrist": 0.0
+        },
+        "ankleR": {
+          "ankleL": 0.2812,
+          "ankleR": 1.0,
+          "back": 0.3861,
+          "wrist": 0.0
+        },
+        "back": {
+          "ankleL": 0.3024,
+          "ankleR": 0.1603,
+          "back": 1.0,
+          "wrist": 0.1119
+        },
+        "wrist": {
+          "ankleL": 0.0,
+          "ankleR": 0.0,
+          "back": 0.1969,
+          "wrist": 1.0
+        }
+      },
+      "simultaneous_missing_nodes_distribution": {
+        "0_nodes_missing": {
+          "samples": 278834,
+          "pct": 84.745
+        },
+        "1_nodes_missing": {
+          "samples": 37209,
+          "pct": 11.3088
+        },
+        "2_nodes_missing": {
+          "samples": 9674,
+          "pct": 2.9402
+        },
+        "3_nodes_missing": {
+          "samples": 3310,
+          "pct": 1.006
+        },
+        "4_nodes_missing": {
+          "samples": 0,
+          "pct": 0.0
+        }
+      }
+    },
+    "overall_stream_gap_summary": {
+      "total_gap_runs": 177,
+      "total_missing_samples_across_selected_streams": 356792,
+      "duration_ms_percentiles": {
+        "min": 10516.67,
+        "p25": 22366.67,
+        "p50": 31833.33,
+        "p75": 41083.33,
+        "p90": 57300.0,
+        "p95": 65733.33,
+        "p99": 72616.67,
+        "max": 77616.67
+      },
+      "samples_percentiles": {
+        "min": 631,
+        "p50": 1910.0,
+        "p95": 3944.0,
+        "max": 4657
+      },
+      "duration_buckets": {
+        "le_50ms": 0,
+        "50_to_100ms": 0,
+        "100_to_250ms": 0,
+        "250_to_500ms": 0,
+        "500_to_1000ms": 0,
+        "gt_1000ms": 177
+      },
+      "pct_gaps_le_100ms": 0.0,
+      "pct_gaps_overlapped_fog": 40.68,
+      "full_trial_dropout_runs": 135,
+      "partial_trial_dropout_runs": 42
+    },
+    "per_position_gap_summary": {
+      "ankleL": {
+        "total_gap_runs": 36,
+        "total_missing_samples_across_selected_streams": 61416,
+        "duration_ms_percentiles": {
+          "min": 14083.33,
+          "p25": 22366.67,
+          "p50": 29758.33,
+          "p75": 33550.0,
+          "p90": 41083.33,
+          "p95": 41083.33,
+          "p99": 41083.33,
+          "max": 41083.33
+        },
+        "samples_percentiles": {
+          "min": 845,
+          "p50": 1785.5,
+          "p95": 2465.0,
+          "max": 2465
+        },
+        "duration_buckets": {
+          "le_50ms": 0,
+          "50_to_100ms": 0,
+          "100_to_250ms": 0,
+          "250_to_500ms": 0,
+          "500_to_1000ms": 0,
+          "gt_1000ms": 36
+        },
+        "pct_gaps_le_100ms": 0.0,
+        "pct_gaps_overlapped_fog": 33.33
+      },
+      "ankleR": {
+        "total_gap_runs": 41,
+        "total_missing_samples_across_selected_streams": 68345,
+        "duration_ms_percentiles": {
+          "min": 10516.67,
+          "p25": 14083.33,
+          "p50": 24133.33,
+          "p75": 41083.33,
+          "p90": 47766.67,
+          "p95": 47766.67,
+          "p99": 47766.67,
+          "max": 47766.67
+        },
+        "samples_percentiles": {
+          "min": 631,
+          "p50": 1448.0,
+          "p95": 2866.0,
+          "max": 2866
+        },
+        "duration_buckets": {
+          "le_50ms": 0,
+          "50_to_100ms": 0,
+          "100_to_250ms": 0,
+          "250_to_500ms": 0,
+          "500_to_1000ms": 0,
+          "gt_1000ms": 41
+        },
+        "pct_gaps_le_100ms": 0.0,
+        "pct_gaps_overlapped_fog": 0.0
+      },
+      "back": {
+        "total_gap_runs": 71,
+        "total_missing_samples_across_selected_streams": 156092,
+        "duration_ms_percentiles": {
+          "min": 14083.33,
+          "p25": 22666.67,
+          "p50": 32466.67,
+          "p75": 50583.33,
+          "p90": 57300.0,
+          "p95": 72616.67,
+          "p99": 72616.67,
+          "max": 72616.67
+        },
+        "samples_percentiles": {
+          "min": 845,
+          "p50": 1948.0,
+          "p95": 4357.0,
+          "max": 4357
+        },
+        "duration_buckets": {
+          "le_50ms": 0,
+          "50_to_100ms": 0,
+          "100_to_250ms": 0,
+          "250_to_500ms": 0,
+          "500_to_1000ms": 0,
+          "gt_1000ms": 71
+        },
+        "pct_gaps_le_100ms": 0.0,
+        "pct_gaps_overlapped_fog": 66.2
+      },
+      "wrist": {
+        "total_gap_runs": 29,
+        "total_missing_samples_across_selected_streams": 70939,
+        "duration_ms_percentiles": {
+          "min": 20900.0,
+          "p25": 24933.33,
+          "p50": 26616.67,
+          "p75": 52900.0,
+          "p90": 65733.33,
+          "p95": 65733.33,
+          "p99": 74289.33,
+          "max": 77616.67
+        },
+        "samples_percentiles": {
+          "min": 1254,
+          "p50": 1597.0,
+          "p95": 3944.0,
+          "max": 4657
+        },
+        "duration_buckets": {
+          "le_50ms": 0,
+          "50_to_100ms": 0,
+          "100_to_250ms": 0,
+          "250_to_500ms": 0,
+          "500_to_1000ms": 0,
+          "gt_1000ms": 29
+        },
+        "pct_gaps_le_100ms": 0.0,
+        "pct_gaps_overlapped_fog": 44.83
+      }
+    },
+    "missing_vs_fog_state": {
+      "any_sensor_missing_during_fog_pct": 17.694,
+      "any_sensor_missing_during_no_fog_pct": 14.6623
+    }
+  },
+  "labels_and_episodes": {
+    "episodes": {
+      "total_episodes": 101,
+      "subjects_with_fog": 16,
+      "duration_seconds": {
+        "min": 0.6,
+        "median": 5.3,
+        "mean": 10.61,
+        "p95": 40.2,
+        "max": 108.68
+      },
+      "by_dominant_severity": {
+        "Akinesia": 36,
+        "Trembling": 35,
+        "Shuffling": 30
+      }
+    },
+    "fog_severity_all_rows": {
+      "0": 264700,
+      "3": 44355,
+      "2": 13976,
+      "1": 5996
+    },
+    "fog_severity_during_fog": {
+      "Akinesia": 44355,
+      "Trembling": 13976,
+      "Shuffling": 5996
+    },
+    "by_activity": {
+      "0": {
+        "samples": 5197,
+        "fog_samples": 0,
+        "fog_pct": 0.0
+      },
+      "Walking": {
+        "samples": 124913,
+        "fog_samples": 4285,
+        "fog_pct": 3.43
+      },
+      "Sit": {
+        "samples": 19590,
+        "fog_samples": 0,
+        "fog_pct": 0.0
+      },
+      "Stand": {
+        "samples": 47806,
+        "fog_samples": 1385,
+        "fog_pct": 2.897
+      },
+      "Sit-to-Stand": {
+        "samples": 9924,
+        "fog_samples": 0,
+        "fog_pct": 0.0
+      },
+      "Stand-to-Sit": {
+        "samples": 7977,
+        "fog_samples": 78,
+        "fog_pct": 0.978
+      },
+      "Turn Right": {
+        "samples": 46792,
+        "fog_samples": 24312,
+        "fog_pct": 51.958
+      },
+      "Turn Left": {
+        "samples": 66828,
+        "fog_samples": 34267,
+        "fog_pct": 51.276
+      }
+    },
+    "by_task": {
+      "Timed Up-and-Go": {
+        "samples": 71624,
+        "fog_samples": 6755,
+        "fog_pct": 9.431
+      },
+      "Stand 1 min": {
+        "samples": 10007,
+        "fog_samples": 0,
+        "fog_pct": 0.0
+      },
+      "Walk back/forth": {
+        "samples": 35631,
+        "fog_samples": 5348,
+        "fog_pct": 15.009
+      },
+      "Walk + Doorway": {
+        "samples": 91115,
+        "fog_samples": 14765,
+        "fog_pct": 16.205
+      },
+      "Walk + Water": {
+        "samples": 9717,
+        "fog_samples": 330,
+        "fog_pct": 3.396
+      },
+      "Walk + Count": {
+        "samples": 48974,
+        "fog_samples": 4142,
+        "fog_pct": 8.458
+      },
+      "360\u00b0 Turn": {
+        "samples": 61959,
+        "fog_samples": 32987,
+        "fog_pct": 53.24
+      }
+    }
+  },
+  "per_subject": [
+    {
+      "subjectID": 1,
+      "samples": 21489,
+      "approx_minutes": 5.97,
+      "sessions": 2,
+      "tasks": 4,
+      "fog_samples": 10583,
+      "fog_pct": 49.248,
+      "fog_episodes": 5,
+      "node_missing_pct": {
+        "ankleL": 0.0,
+        "ankleR": 0.0,
+        "back": 0.0,
+        "wrist": 0.0
+      }
+    },
+    {
+      "subjectID": 2,
+      "samples": 34215,
+      "approx_minutes": 9.5,
+      "sessions": 1,
+      "tasks": 4,
+      "fog_samples": 18129,
+      "fog_pct": 52.986,
+      "fog_episodes": 13,
+      "node_missing_pct": {
+        "ankleL": 0.0,
+        "ankleR": 0.0,
+        "back": 0.0,
+        "wrist": 0.0
+      }
+    },
+    {
+      "subjectID": 3,
+      "samples": 20270,
+      "approx_minutes": 5.63,
+      "sessions": 1,
+      "tasks": 4,
+      "fog_samples": 5226,
+      "fog_pct": 25.782,
+      "fog_episodes": 7,
+      "node_missing_pct": {
+        "ankleL": 0.0,
+        "ankleR": 0.0,
+        "back": 0.0,
+        "wrist": 0.0
+      }
+    },
+    {
+      "subjectID": 4,
+      "samples": 19370,
+      "approx_minutes": 5.38,
+      "sessions": 2,
+      "tasks": 4,
+      "fog_samples": 642,
+      "fog_pct": 3.314,
+      "fog_episodes": 2,
+      "node_missing_pct": {
+        "ankleL": 0.0,
+        "ankleR": 0.0,
+        "back": 16.39,
+        "wrist": 16.39
+      }
+    },
+    {
+      "subjectID": 5,
+      "samples": 9445,
+      "approx_minutes": 2.62,
+      "sessions": 2,
+      "tasks": 4,
+      "fog_samples": 354,
+      "fog_pct": 3.748,
+      "fog_episodes": 1,
+      "node_missing_pct": {
+        "ankleL": 17.59,
+        "ankleR": 0.0,
+        "back": 0.0,
+        "wrist": 0.0
+      }
+    },
+    {
+      "subjectID": 6,
+      "samples": 8703,
+      "approx_minutes": 2.42,
+      "sessions": 2,
+      "tasks": 3,
+      "fog_samples": 0,
+      "fog_pct": 0.0,
+      "fog_episodes": 0,
+      "node_missing_pct": {
+        "ankleL": 0.0,
+        "ankleR": 7.25,
+        "back": 0.0,
+        "wrist": 0.0
+      }
+    },
+    {
+      "subjectID": 7,
+      "samples": 18734,
+      "approx_minutes": 5.2,
+      "sessions": 3,
+      "tasks": 3,
+      "fog_samples": 0,
+      "fog_pct": 0.0,
+      "fog_episodes": 0,
+      "node_missing_pct": {
+        "ankleL": 0.0,
+        "ankleR": 0.0,
+        "back": 0.0,
+        "wrist": 29.58
+      }
+    },
+    {
+      "subjectID": 8,
+      "samples": 7442,
+      "approx_minutes": 2.07,
+      "sessions": 2,
+      "tasks": 3,
+      "fog_samples": 0,
+      "fog_pct": 0.0,
+      "fog_episodes": 0,
+      "node_missing_pct": {
+        "ankleL": 0.0,
+        "ankleR": 16.6,
+        "back": 16.6,
+        "wrist": 0.0
+      }
+    },
+    {
+      "subjectID": 9,
+      "samples": 16231,
+      "approx_minutes": 4.51,
+      "sessions": 1,
+      "tasks": 6,
+      "fog_samples": 2435,
+      "fog_pct": 15.002,
+      "fog_episodes": 12,
+      "node_missing_pct": {
+        "ankleL": 8.27,
+        "ankleR": 0.0,
+        "back": 0.0,
+        "wrist": 0.0
+      }
+    },
+    {
+      "subjectID": 10,
+      "samples": 16020,
+      "approx_minutes": 4.45,
+      "sessions": 1,
+      "tasks": 6,
+      "fog_samples": 0,
+      "fog_pct": 0.0,
+      "fog_episodes": 0,
+      "node_missing_pct": {
+        "ankleL": 0.0,
+        "ankleR": 0.0,
+        "back": 0.0,
+        "wrist": 0.0
+      }
+    },
+    {
+      "subjectID": 11,
+      "samples": 13855,
+      "approx_minutes": 3.85,
+      "sessions": 1,
+      "tasks": 4,
+      "fog_samples": 3450,
+      "fog_pct": 24.901,
+      "fog_episodes": 9,
+      "node_missing_pct": {
+        "ankleL": 0.0,
+        "ankleR": 0.0,
+        "back": 0.0,
+        "wrist": 0.0
+      }
+    },
+    {
+      "subjectID": 12,
+      "samples": 17287,
+      "approx_minutes": 4.8,
+      "sessions": 1,
+      "tasks": 4,
+      "fog_samples": 3102,
+      "fog_pct": 17.944,
+      "fog_episodes": 4,
+      "node_missing_pct": {
+        "ankleL": 0.0,
+        "ankleR": 0.0,
+        "back": 16.75,
+        "wrist": 0.0
+      }
+    },
+    {
+      "subjectID": 13,
+      "samples": 11000,
+      "approx_minutes": 3.06,
+      "sessions": 1,
+      "tasks": 5,
+      "fog_samples": 1178,
+      "fog_pct": 10.709,
+      "fog_episodes": 3,
+      "node_missing_pct": {
+        "ankleL": 0.0,
+        "ankleR": 0.0,
+        "back": 0.0,
+        "wrist": 13.6
+      }
+    },
+    {
+      "subjectID": 14,
+      "samples": 10684,
+      "approx_minutes": 2.97,
+      "sessions": 1,
+      "tasks": 5,
+      "fog_samples": 0,
+      "fog_pct": 0.0,
+      "fog_episodes": 0,
+      "node_missing_pct": {
+        "ankleL": 0.0,
+        "ankleR": 0.0,
+        "back": 0.0,
+        "wrist": 11.74
+      }
+    },
+    {
+      "subjectID": 15,
+      "samples": 14847,
+      "approx_minutes": 4.12,
+      "sessions": 1,
+      "tasks": 5,
+      "fog_samples": 3620,
+      "fog_pct": 24.382,
+      "fog_episodes": 10,
+      "node_missing_pct": {
+        "ankleL": 0.0,
+        "ankleR": 0.0,
+        "back": 0.0,
+        "wrist": 0.0
+      }
+    },
+    {
+      "subjectID": 16,
+      "samples": 13346,
+      "approx_minutes": 3.71,
+      "sessions": 1,
+      "tasks": 6,
+      "fog_samples": 78,
+      "fog_pct": 0.584,
+      "fog_episodes": 1,
+      "node_missing_pct": {
+        "ankleL": 0.0,
+        "ankleR": 32.32,
+        "back": 0.0,
+        "wrist": 0.0
+      }
+    },
+    {
+      "subjectID": 17,
+      "samples": 8237,
+      "approx_minutes": 2.29,
+      "sessions": 1,
+      "tasks": 5,
+      "fog_samples": 333,
+      "fog_pct": 4.043,
+      "fog_episodes": 5,
+      "node_missing_pct": {
+        "ankleL": 87.81,
+        "ankleR": 40.18,
+        "back": 87.81,
+        "wrist": 0.0
+      }
+    },
+    {
+      "subjectID": 18,
+      "samples": 16093,
+      "approx_minutes": 4.47,
+      "sessions": 3,
+      "tasks": 6,
+      "fog_samples": 0,
+      "fog_pct": 0.0,
+      "fog_episodes": 0,
+      "node_missing_pct": {
+        "ankleL": 0.0,
+        "ankleR": 14.17,
+        "back": 0.0,
+        "wrist": 0.0
+      }
+    },
+    {
+      "subjectID": 19,
+      "samples": 21928,
+      "approx_minutes": 6.09,
+      "sessions": 1,
+      "tasks": 4,
+      "fog_samples": 9926,
+      "fog_pct": 45.266,
+      "fog_episodes": 9,
+      "node_missing_pct": {
+        "ankleL": 0.0,
+        "ankleR": 0.0,
+        "back": 0.0,
+        "wrist": 21.24
+      }
+    },
+    {
+      "subjectID": 20,
+      "samples": 12590,
+      "approx_minutes": 3.5,
+      "sessions": 1,
+      "tasks": 5,
+      "fog_samples": 1032,
+      "fog_pct": 8.197,
+      "fog_episodes": 6,
+      "node_missing_pct": {
+        "ankleL": 0.0,
+        "ankleR": 0.0,
+        "back": 0.0,
+        "wrist": 0.0
+      }
+    },
+    {
+      "subjectID": 21,
+      "samples": 10992,
+      "approx_minutes": 3.05,
+      "sessions": 1,
+      "tasks": 5,
+      "fog_samples": 2814,
+      "fog_pct": 25.6,
+      "fog_episodes": 10,
+      "node_missing_pct": {
+        "ankleL": 0.0,
+        "ankleR": 0.0,
+        "back": 82.24,
+        "wrist": 0.0
+      }
+    },
+    {
+      "subjectID": 22,
+      "samples": 6249,
+      "approx_minutes": 1.74,
+      "sessions": 1,
+      "tasks": 2,
+      "fog_samples": 1425,
+      "fog_pct": 22.804,
+      "fog_episodes": 4,
+      "node_missing_pct": {
+        "ankleL": 0.0,
+        "ankleR": 0.0,
+        "back": 55.02,
+        "wrist": 0.0
+      }
+    }
+  ]
+}

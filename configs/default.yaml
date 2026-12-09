@@ -1,0 +1,80 @@
+# Verified configuration for FoG-Trust Stage 1.
+# Updated after running Step 1 FoG-STAR dataset audit (results/data_audit.json).
+
+project:
+  name: FoG-Trust
+  version: "0.1.0"
+  disclaimer: >-
+    Research prototype only. Not a medical device, diagnostic system,
+    treatment tool, or patient safety service.
+
+dataset:
+  name: fog_star
+  zenodo_record_id: "17838806"
+  raw_dir: data/raw/FoG-STAR
+  sensor_csv: data/raw/FoG-STAR/sensor_data.csv
+  clinical_csv: data/raw/FoG-STAR/clinical_data.csv
+  expected_sampling_hz: 60.0
+  timestamp_unit: seconds  # Audited: sensor_data.csv timestamps increment by 1/60 s (not ms)
+  # Verified schema columns from sensor_data.csv
+  timestamp_column: timestamp
+  subject_column: subjectID
+  session_column: sessionID
+  task_column: taskID
+  activity_column: activity
+  label_column: fog
+  severity_column: fog_severity
+
+windowing:
+  window_seconds: 2.0
+  stride_seconds: 0.5
+  fog_fraction_threshold: 0.25
+  sensitivity_thresholds: [0.10, 0.25, 0.50]
+
+quality:
+  # Audit insight: natural released CSV NaN runs are all multi-second (10.5s - 77.6s),
+  # while short BLE drops (<100ms) apply to controlled synthetic burst stress tests.
+  short_gap_limit_ms: 100.0
+  minimum_usable_channels: 6
+  abstention_threshold: null  # Tuned inside training folds only
+
+sensor_configurations:
+  all_4_imus: ["ankleL", "ankleR", "back", "wrist"]
+  ankles_and_back: ["ankleL", "ankleR", "back"]
+  dual_ankle: ["ankleL", "ankleR"]
+  ankleL_only: ["ankleL"]
+  ankleR_only: ["ankleR"]
+  back_only: ["back"]
+  wrist_only: ["wrist"]
+  reference_ankleL_gyro: ["ankleL"]  # Reference single-ankle gyro subset
+
+model:
+  name: random_forest
+  random_state: 42
+  n_estimators: 300
+  max_depth: 14
+  min_samples_leaf: 2
+  class_weight: balanced_subsample
+  calibration_method: sigmoid
+
+validation:
+  method: leave_one_subject_out
+  random_state: 42
+
+event_evaluation:
+  merge_gap_seconds: 1.0
+  min_episode_seconds: 1.0
+  max_uncertain_bridge_ms: 2000.0
+  overlap_threshold: 0.1
+
+robustness:
+  scenarios_ms: [100, 250, 500, 1000]
+  synthetic_tests_enabled: true
+
+reporting:
+  results_dir: results
+  audit_json: results/data_audit.json
+  audit_markdown: docs/data_audit_report.md
+  save_fold_predictions: true
+  save_event_predictions: true
+  include_clinical_metadata: false

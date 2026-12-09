@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+title: "FoG-Trust: Quality-Aware and Failure-Tolerant AI for Parkinson's Freezing-of-Gait Monitoring"
+message: "If you use this research software, please cite this repository and the FoG-STAR dataset creators."
+type: software
+authors:
+  - name: "Tannusri"
+version: 0.1.0
+date-released: 2026-12-08
+license: MIT
+keywords:
+  - freezing-of-gait
+  - parkinsons-disease
+  - wearable-sensors
+  - missing-data
+  - selective-prediction
+  - ble-packet-loss
+references:
+  - type: article
+    title: "A multi-level annotated sensor dataset of gait freezing manifestations and severity in Parkinson's disease"
+    authors:
+      - family-names: Borzì
+    journal: "Scientific Data"
+    year: 2026
+    doi: "10.1038/s41597-026-06645-1"
+  - type: dataset
+    title: "FoG-STAR: Freezing of Gait Severity, Tasks, Activities, and Ratings"
+    year: 2026
+    doi: "10.5281/zenodo.17838806"
