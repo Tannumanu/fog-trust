@@ -1,4 +1,4 @@
-"""Compile verified audit & LOSO experiment metrics into publication-grade Markdown reports."""
+"""Compile verified post-audit LOSO metrics into publication-grade Markdown reports."""
 
 from __future__ import annotations
 
@@ -10,8 +10,16 @@ import pandas as pd
 
 from fogtrust.evaluation.coverage_risk import paired_wilcoxon_comparison
 
+_STRAT_SHORT = {
+    "strategy_a_observed_only": "A_obs",
+    "strategy_b_short_gap_interp": "B_interp",
+    "strategy_d_trust_gate": "D_trust",
+    "strategy_c_hierarchical_fallback": "C_hier",
+    "strategy_cd_fallback_plus_trust_gate": "C+D_gate",
+}
 
-def _fmt(val: Any, digits: int = 3) -> str:
+
+def _fmt(val: Any, digits: int = 4) -> str:
     if val is None or pd.isna(val):
         return "N/A"
     if isinstance(val, int) and not isinstance(val, bool):
@@ -19,6 +27,45 @@ def _fmt(val: Any, digits: int = 3) -> str:
     if isinstance(val, float):
         return f"{val:.{digits}f}"
     return str(val)
+
+
+def _row_to_table2_line(r: pd.Series, include_size_lat: bool = True) -> str:
+    sname = _STRAT_SHORT.get(str(r["strategy_name"]), str(r["strategy_name"]))
+    cov = _fmt(r["coverage_percent"], 2)
+    f1 = _fmt(r["window_f1"], 4)
+    prauc = _fmt(r["window_pr_auc"], 4)
+    auroc = _fmt(r["window_auroc"], 4)
+    brier_str = (
+        f"{_fmt(r.get('raw_brier_score'), 4)} -> {_fmt(r.get('brier_score'), 4)}"
+        if pd.notna(r.get("brier_score"))
+        else "N/A"
+    )
+    ece_str = (
+        f"{_fmt(r.get('raw_ece'), 4)} -> {_fmt(r.get('ece'), 4)}"
+        if pd.notna(r.get("ece"))
+        else "N/A"
+    )
+    aurc_val = _fmt(r["aurc"], 4)
+    if str(r["run_id"]) == "stage2_synthetic_markov_100ms" and str(r["strategy_name"]) == "strategy_a_observed_only":
+        aurc_val = f"{aurc_val}*"
+
+    det = f"{int(r['detected_event_count'])}/{int(r['total_gt_episodes'])} ({int(r['missed_model_error_count'])}/{int(r['uncertain_sensor_loss_count'])})"
+    fahr = _fmt(r["false_alerts_per_total_hour"], 2)
+    delay = _fmt(r.get("median_detection_delay_ms"), 1)
+    if not include_size_lat:
+        return (
+            f"| `{r['run_id']}` | `{sname}` | {cov} | {f1} | {prauc} | {auroc} | "
+            f"{brier_str} | {ece_str} | {aurc_val} | {det} | {fahr} | {delay} |"
+        )
+    mb = (float(r["model_size_bytes"]) / (1024.0 * 1024.0)) if pd.notna(r.get("model_size_bytes")) else None
+    e2e = _fmt(r.get("end_to_end_single_window_latency_ms"), 2)
+    np_lat = _fmt(r.get("mean_numpy_inference_latency_ms"), 2)
+    rss = _fmt(r.get("peak_rss_mb"), 1)
+    return (
+        f"| `{r['run_id']}` | `{r['model_name']}` | `{r['sensor_config']}` | `{sname}` | "
+        f"{cov} | {f1} | {prauc} | {auroc} | {brier_str} | {ece_str} | {aurc_val} | "
+        f"{det} | {fahr} | {delay} | {np_lat} / {e2e} | {_fmt(mb, 2)} | {rss} |"
+    )
 
 
 def main() -> None:
@@ -38,6 +85,8 @@ def main() -> None:
                 summary_rows.append(pd.read_csv(mfile))
 
     all_metrics = pd.concat(summary_rows, ignore_index=True) if summary_rows else pd.DataFrame()
+    if not all_metrics.empty:
+        all_metrics.to_csv("results/post_audit_all_metrics.csv", index=False)
 
     c = audit["counts"]
     ts = audit["timestamps"]
@@ -46,23 +95,27 @@ def main() -> None:
     ep = audit["labels_and_episodes"]["episodes"]
     sev = ep.get("by_dominant_severity", {})
 
+    any_miss_pct = 100.0 - float(
+        sm["simultaneous_missing_nodes_distribution"]["0_nodes_missing"]["pct"]
+    )
     lines = [
-        "# FoG-Trust: Experimental Research Report",
+        "# FoG-Trust: Post-Audit Experimental Research Report",
         "",
         "> **Research Prototype Notice:** FoG-Trust is an offline academic research prototype for retrospective analysis of public wearable-sensor data (`FoG-STAR`). It is not a medical device, diagnostic tool, or patient-safety service.",
+        "> **Provenance & Audit Status:** Verified against post-audit master (`4cecd20`, `44/44` automated checks, `POST_AUDIT_VERIFICATION_REPORT.md` verdict **PASS**). Pre-audit preliminary outputs are archived separately in `results/archive_pre_audit_v0/`.",
         "",
         "## Abstract",
         "",
-        f"Wearable Freezing-of-Gait (FoG) monitoring systems operating over Bluetooth Low Energy (BLE) experience packet drops and prolonged sensor disconnections. Standard classifiers either emit unflagged predictions despite absent input streams or discard corrupted windows, masking failure rates via survivorship bias. We present **FoG-Trust**, a quality-aware evaluation workbench built on the **FoG-STAR** dataset ($n = {c['subjects']}$ participants with Parkinson's disease, `{audit['schema']['row_count']:,}` synchronized 60 Hz samples across 4 IMUs, `{ep['total_episodes']}` expert-annotated FoG episodes). Auditing the released CSV reveals that timestamps are recorded in seconds (not milliseconds as stated in summary documentation) and that all `{m['overall_stream_gap_summary']['total_gap_runs']}` natural `NaN` runs are multi-second macro-outages (`{m['overall_stream_gap_summary']['duration_ms_percentiles']['min']/1000:.1f} s` to `{m['overall_stream_gap_summary']['duration_ms_percentiles']['max']/1000:.1f} s`), with strong co-failure between `ankleL` and `back` ($\\phi = {sm['cross_node_phi_correlation']['ankleL']['back']:.3f}$) while `wrist` fails nearly independently ($\\phi = {sm['cross_node_phi_correlation']['ankleL']['wrist']:.3f}$). Under strict 22-subject Leave-One-Subject-Out (LOSO) evaluation on a fixed test universe, we compare observed-only filtering, bounded short-gap recovery, hierarchical sensor-subset routing, and a two-dimensional Trust Gate (`Signal Quality` $\\times$ `Grouped-Calibrated Confidence`) using 3-state event attribution (*Detected*, *Missed — Model Error*, and *Uncertain — Sensor Loss*) alongside Risk–Coverage analysis (AURC).",
+        f"Wearable Freezing-of-Gait (FoG) monitoring systems operating over Bluetooth Low Energy (BLE) experience both short packet drops and prolonged sensor disconnections. Standard classifiers either emit unflagged predictions despite absent input streams or discard corrupted windows, hiding real-world failure rates behind survivorship bias. We present **FoG-Trust**, a quality-aware evaluation workbench evaluated on the public **FoG-STAR** cohort ($n = {c['subjects']}$ participants with Parkinson's disease, `{audit['schema']['row_count']:,}` synchronized 60 Hz samples across 4 IMUs, `{ep['total_episodes']}` expert-annotated FoG episodes). Auditing the released CSV reveals that timestamps are encoded in seconds (1/60 s = 16.6667 ms) rather than milliseconds as stated in README text, and that all `{m['overall_stream_gap_summary']['total_gap_runs']}` natural `NaN` runs are multi-second macro-outages (`{m['overall_stream_gap_summary']['duration_ms_percentiles']['min']/1000:.2f} s` to `{m['overall_stream_gap_summary']['duration_ms_percentiles']['max']/1000:.2f} s`, `0.0% <= 100 ms`), with strong co-failure between `ankleL` and `back` ($\\phi = {sm['cross_node_phi_correlation']['ankleL']['back']:.3f}$) while `wrist` drops nearly independently ($\\phi = {sm['cross_node_phi_correlation']['ankleL']['wrist']:.3f}$). Under strict 22-subject Leave-One-Subject-Out (LOSO) cross-validation using unified model parameters (`configs/default.yaml`) across a fixed `10,599`-window test universe (`19` post-audit runs), we compare complete-case filtering (`Strategy A`), bounded short-gap recovery (`Strategy B`), calibrated 2D Trust Gating (`Strategy D`), and hierarchical sensor-subset fallback (`Strategy C` / `C+D`). On natural data, fixed `4-IMU Strategy D` significantly improves specificity (`0.9202` vs. `0.8809`, Wilcoxon $p = 0.0012$) and reduces false alerts (`63.68` vs. `79.43` FA/hr, $p = 0.0311$) at `80.68%` coverage (`F1 = 0.7074`, `PR-AUC = 0.6531`), while `HistGB` (`0.29 MB`) reduces single-window classifier inference to `1.89 ms` (`13.74 ms` 4-IMU end-to-end) and achieves `0.7200` F1 / `0.7255` PR-AUC (`107.66` FA/hr). Crucially, under **held-out empirical multi-node dropout replay**, fixed `4-IMU Strategy B` degrades to `0.4517` F1 (`ECE = 0.1120`) and `4-IMU Strategy D` drops to `60.40%` coverage (`29/101` sensor-loss misses), whereas `Hierarchical C+D` eliminates sensor-loss misses (`0/101`), recovering `80.09%` coverage ($p = 0.0033$), `81/101` detected episodes ($p = 0.0033$), and `0.6590` F1 (`111.60` FA/hr).",
         "",
         "---",
         "",
         "## 1. Table 1 — Empirical BLE Failure Audit of FoG-STAR",
         "",
-        f"- **Dataset SHA-256:** `{audit['dataset']['sensor_csv_sha256'][:16]}...`",
-        f"- **Cohort:** `{c['subjects']}` subjects (`{ep['subjects_with_fog']}` with FoG episodes, `{c['subjects'] - ep['subjects_with_fog']}` with 0 FoG), `{c['unique_trials_subject_session_task']}` trials (`{c['approx_total_recording_hours']}` hours at `{ts['estimated_hz_from_median']}` Hz).",
-        f"- **Episodes by Severity:** Akinesia `{sev.get('Akinesia', 0)}`, Trembling `{sev.get('Trembling', 0)}`, Shuffling `{sev.get('Shuffling', 0)}`.",
-        f"- **Missingness vs. FoG State:** `{m['missing_vs_fog_state']['any_sensor_missing_during_fog_pct']:.2f}%` during FoG vs. `{m['missing_vs_fog_state']['any_sensor_missing_during_no_fog_pct']:.2f}%` during non-FoG (`{m['overall_stream_gap_summary']['pct_gaps_overlapped_fog']:.2f}%` of `NaN` runs overlap active FoG).",
+        f"- **Dataset SHA-256:** `{audit['dataset']['sensor_csv_sha256']}`",
+        f"- **Cohort & Recording Span:** `{c['subjects']}` PD participants (`{ep['subjects_with_fog']}` with FoG episodes, `{c['subjects'] - ep['subjects_with_fog']}` with 0 FoG), `{c['unique_trials_subject_session_task']}` scripted trials (`{c['approx_total_recording_hours']}` hours at `{ts['estimated_hz_from_median']}` Hz).",
+        f"- **Episodes by Dominant Severity:** Akinesia `{sev.get('Akinesia', 0)}`, Trembling `{sev.get('Trembling', 0)}`, Shuffling `{sev.get('Shuffling', 0)}` (total `{ep['total_episodes']}`).",
+        f"- **Natural Missingness Coupling:** Overall sample missingness `{any_miss_pct:.3f}%`; `{m['missing_vs_fog_state']['any_sensor_missing_during_fog_pct']:.2f}%` during FoG vs. `{m['missing_vs_fog_state']['any_sensor_missing_during_no_fog_pct']:.2f}%` during non-FoG (`{m['overall_stream_gap_summary']['pct_gaps_overlapped_fog']:.2f}%` of `NaN` runs overlap active FoG).",
         "",
         "| IMU Position | Any Channel Missing (%) | All 6 Channels Missing (%) | Acc Missing (%) | Gyro Missing (%) |",
         "|---|---:|---:|---:|---:|",
@@ -74,27 +127,55 @@ def main() -> None:
             f"{st_vals['acc_missing_pct']:.3f}% | {st_vals['gyro_missing_pct']:.3f}% |"
         )
 
-    lines.extend(["", "## 2. Table 2 — Full 22-Subject LOSO Benchmark Matrix (Fixed Test Universe)", ""])
     if not all_metrics.empty:
-        lines.append(
-            "| Run ID | Model | Sensors | Strategy | Coverage (%) | Window F1 | Window PR-AUC | AURC | Event Recall | Detected / GT | Missed (Model) | Uncertain (Sensor) | FA / hr | Size (MB) | Mean Latency (ms) |"
-        )
-        lines.append("|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
-        for _, r in all_metrics.iterrows():
-            mb = (float(r["model_size_bytes"]) / (1024.0 * 1024.0)) if pd.notna(r.get("model_size_bytes")) else None
-            lines.append(
-                f"| `{r['run_id']}` | `{r['model_name']}` | `{r['sensor_config']}` | `{r['strategy_name']}` | "
-                f"{_fmt(r['coverage_percent'], 1)} | {_fmt(r['window_f1'])} | {_fmt(r['window_pr_auc'])} | {_fmt(r['aurc'])} | "
-                f"{_fmt(r['event_recall'])} | {int(r['detected_event_count'])}/{int(r['total_gt_episodes'])} | "
-                f"{int(r['missed_model_error_count'])} | {int(r['uncertain_sensor_loss_count'])} | "
-                f"{_fmt(r['false_alerts_per_total_hour'], 2)} | {_fmt(mb, 2)} | {_fmt(r['mean_inference_latency_ms'], 2)} |"
-            )
+        clean_runs = all_metrics[~all_metrics["run_id"].str.contains("synthetic_|exp_r3_")].copy()
+        stress_runs = all_metrics[all_metrics["run_id"].str.contains("synthetic_")].copy()
 
-    # Table 3 — Severity Attribution Breakdown for Key Models
-    lines.extend(["", "## 3. Table 3 — Episode Failure Attribution by FoG Severity", ""])
+        lines.extend(
+            [
+                "",
+                "---",
+                "",
+                "## 2. Full 22-Subject Post-Audit LOSO Benchmark Matrix (Fixed 10,599-Window Universe)",
+                "",
+                "All models share identical outer 22-subject LOSO splits and unified hyperparameters (`configs/default.yaml`: RF `n_estimators=150, max_depth=14, inner_cv_splits=5`; HistGB `max_iter=60, max_depth=5, max_leaf_nodes=15, max_bins=64`). Window F1/PR-AUC/Brier/ECE report covered performance alongside explicit coverage %; event delays are strictly causal (`first overlapping trigger window_end_ms - gt_start_ms > 0 ms`).",
+                "",
+                "### Table 2A — Clean / Natural FoG-STAR Baselines, Hierarchical Routing & Single-Position Ablations",
+                "",
+                "| Run ID | Model | Sensors | Strategy | Cov (%) | Win F1 | PR-AUC | AUROC | Raw -> Cal Brier | Raw -> Cal ECE | AURC | Det/101 (ModErr/SensLoss) | FA/hr | Causal Delay (ms) | NumPy / E2E Lat (ms) | Size (MB) | Peak RSS (MB) |",
+                "|---|---|---|---|---:|---:|---:|---:|---|---|---:|---|---:|---:|---|---:|---:|",
+            ]
+        )
+        for _, r in clean_runs.iterrows():
+            lines.append(_row_to_table2_line(r, include_size_lat=True))
+
+        lines.extend(
+            [
+                "",
+                "### Table 2B — Held-Out-Only Synthetic BLE Burst Stress Tests & Fold-Isolated Empirical Replay",
+                "",
+                "Synthetic Markov bursts (`20%` target rate, `80%` `ankleL`–`back` co-drop) and empirical dropout replay are injected **strictly into held-out `test_idx`** (`0.0` delta across all 22 `fold_thresholds.csv` vs. clean RF); empirical replay pools exclude the held-out participant (`subjectID != held_out_subject`).",
+                "",
+                "| Run ID | Strategy | Cov (%) | Win F1 | PR-AUC | AUROC | Raw -> Cal Brier | Raw -> Cal ECE | AURC | Det/101 (ModErr/SensLoss) | FA/hr | Causal Delay (ms) |",
+                "|---|---|---:|---:|---:|---:|---|---|---:|---|---:|---:|",
+            ]
+        )
+        for _, r in stress_runs.iterrows():
+            lines.append(_row_to_table2_line(r, include_size_lat=False))
+        lines.extend(
+            [
+                "",
+                "*Note on Table 2B:* True post-corruption test missingness measured from `window_predictions.csv` is `26.44%–26.76%` (`Markov 100–1000 ms`) and `32.59%` (`Empirical Replay`); do not use the stale `0.0` `run_metadata` helper field flagged in `POST_AUDIT_VERIFICATION_REPORT.md` Section 5.1. `*AURC = 0.1614` on `Markov 100ms Strategy A` reflects the counterfactual `10%–100%` unmasked sweep whereas Strategy A's fixed operating coverage is `0.00%` (`0/101` episodes).",
+            ]
+        )
+
+    # Table 3 — Severity Attribution Breakdown
+    lines.extend(["", "---", "", "## 3. Table 3 — Episode Failure Attribution by FoG Severity", ""])
     key_runs = [
-        ("stage1_random_forest_all_4_imus", "All 4 IMUs RF"),
-        ("stage2_hierarchical_routing_rf", "Hierarchical Fallback RF"),
+        ("stage1_random_forest_all_4_imus", "Stage 1 RF (Natural)"),
+        ("stage1_hist_gb_all_4_imus", "Stage 1 HistGB (Natural)"),
+        ("stage2_hierarchical_routing_rf", "Hierarchical RF (Natural)"),
+        ("stage2_hierarchical_synthetic_empirical_replay", "Hierarchical RF (Emp Replay)"),
     ]
     sev_table_rows: list[str] = []
     for rid, label in key_runs:
@@ -108,7 +189,7 @@ def main() -> None:
                 sl = int(row.get("UNCERTAIN_SENSOR_LOSS", 0))
                 tot = det + me + sl
                 sev_table_rows.append(
-                    f"| {label} | `{sname}` | {sev_name} | {tot} | {det} | {me} | {sl} | {_fmt(det / tot if tot else None)} |"
+                    f"| {label} | `{_STRAT_SHORT.get(str(sname), str(sname))}` | {sev_name} | {tot} | {det} | {me} | {sl} | {_fmt(det / tot if tot else None, 3)} |"
                 )
     if sev_table_rows:
         lines.extend(
@@ -119,60 +200,137 @@ def main() -> None:
             ]
         )
 
-    # Table 4 — Paired Subject-Level Statistical Comparisons
-    lines.extend(["", "## 4. Table 4 — Subject-Level Statistical Comparisons (Paired Wilcoxon, Small n ≤ 22 Caution)", ""])
-    f_rf_path = runs_dir / "stage1_random_forest_all_4_imus" / "fold_metrics.csv"
-    f_hier_path = runs_dir / "stage2_hierarchical_routing_rf" / "fold_metrics.csv"
-    f_ar_path = runs_dir / "stage2_ablation_ankleR_rf" / "fold_metrics.csv"
-    if f_rf_path.exists():
-        f_rf = pd.read_csv(f_rf_path)
-        comp_rows: list[str] = []
-        for metric_col in ("f1", "pr_auc", "balanced_accuracy", "event_recall"):
-            w_bd = paired_wilcoxon_comparison(
-                f_rf[f_rf["strategy_name"] == "strategy_b_short_gap_interp"],
-                f_rf[f_rf["strategy_name"] == "strategy_d_trust_gate"],
-                metric_col=metric_col,
-            )
-            comp_rows.append(
-                f"| `all_4_imus`: Strategy B vs. Strategy D (2D Trust Gate) | `{metric_col}` | {w_bd['n_paired']} | {_fmt(w_bd['median_diff_b_minus_a'], 4)} | {_fmt(w_bd['p_value'], 4)} |"
-            )
-        if f_hier_path.exists():
-            f_hier = pd.read_csv(f_hier_path)
-            for metric_col in ("pr_auc", "coverage_percent", "event_recall"):
-                w_dh = paired_wilcoxon_comparison(
-                    f_rf[f_rf["strategy_name"] == "strategy_d_trust_gate"],
-                    f_hier[f_hier["strategy_name"] == "strategy_cd_fallback_plus_trust_gate"],
-                    metric_col=metric_col,
-                )
-                comp_rows.append(
-                    f"| Stage 1 Trust Gate vs. Stage 2 Hierarchical+Trust Gate | `{metric_col}` | {w_dh['n_paired']} | {_fmt(w_dh['median_diff_b_minus_a'], 4)} | {_fmt(w_dh['p_value'], 4)} |"
-                )
-        if f_ar_path.exists():
-            f_ar = pd.read_csv(f_ar_path)
-            w_ar = paired_wilcoxon_comparison(
-                f_rf[f_rf["strategy_name"] == "strategy_d_trust_gate"],
-                f_ar[f_ar["strategy_name"] == "strategy_d_trust_gate"],
-                metric_col="f1",
-            )
-            comp_rows.append(
-                f"| `all_4_imus` vs. `ankleR_only` (Strategy D) | `f1` | {w_ar['n_paired']} | {_fmt(w_ar['median_diff_b_minus_a'], 4)} | {_fmt(w_ar['p_value'], 4)} |"
-            )
+    # Section 4 — EXP-R3 Sensitivity, Activity Breakdown & Exploratory Clinical Correlation
+    r3_thr_path = Path("results/exp_r3_fog_threshold_sensitivity.csv")
+    r3_json_path = Path("results/exp_r3_event_activity_clinical_analysis.json")
+    lines.extend(["", "---", "", "## 4. EXP-R3 Sensitivity Sweeps, Activity FP Anatomy, & Exploratory Clinical Correlations", ""])
+    if r3_thr_path.exists():
+        r3_df = pd.read_csv(r3_thr_path)
         lines.extend(
             [
-                "| Comparison | Metric | Evaluable Subjects | Median Δ (B − A) | Wilcoxon p |",
-                "|---|---|---:|---:|---:|",
-                *comp_rows,
+                "### Table 4A — Window Labeling (`fog_fraction_threshold`) Sensitivity (`all_4_imus` RF)",
+                "",
+                "| `fog_fraction_threshold` | Strategy | Cov (%) | Win F1 | PR-AUC | AUROC | Cal Brier | Cal ECE | EvRec | FA/hr |",
+                "|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|",
             ]
         )
+        for _, r in r3_df.iterrows():
+            sname = _STRAT_SHORT.get(str(r["strategy_name"]), str(r["strategy_name"]))
+            lines.append(
+                f"| {_fmt(r['fog_fraction_threshold'], 2)} | `{sname}` | {_fmt(r['coverage_percent'], 2)} | "
+                f"{_fmt(r['window_f1'], 4)} | {_fmt(r['window_pr_auc'], 4)} | {_fmt(r['window_auroc'], 4)} | "
+                f"{_fmt(r['brier_score'], 4)} | {_fmt(r['ece'], 4)} | {_fmt(r['event_recall'], 4)} | {_fmt(r['false_alerts_per_total_hour'], 2)} |"
+            )
 
-    # Table 5 — Held-Out Permutation Feature Importance
+    if r3_json_path.exists():
+        with r3_json_path.open("r", encoding="utf-8") as f:
+            r3_data = json.load(f)
+        ev_sens = r3_data.get("event_sensitivity", [])
+        if ev_sens:
+            lines.extend(
+                [
+                    "",
+                    "### Table 4B — Event Persistence (`min_consecutive_fog_windows`) & Overlap Sensitivity (RF Natural)",
+                    "",
+                    "| Strategy | `overlap_threshold` | `min_consecutive_fog_windows` | EvRec | EvPrec | False Episodes | FA/hr | Causal Delay (ms) |",
+                    "|---|---:|---:|---:|---:|---:|---:|---:|",
+                ]
+            )
+            for row in ev_sens:
+                sname = _STRAT_SHORT.get(str(row["strategy_name"]), str(row["strategy_name"]))
+                lines.append(
+                    f"| `{sname}` | {_fmt(row['overlap_threshold'], 1)} | {int(row['min_consecutive_fog_windows'])} | "
+                    f"{_fmt(row['event_recall'], 4)} | {_fmt(row['event_precision'], 4)} | {int(row['false_event_count'])} | "
+                    f"{_fmt(row['false_alerts_per_total_hour'], 2)} | {_fmt(row['median_detection_delay_ms'], 1)} |"
+                )
+
+        act_fp = r3_data.get("activity_fp_breakdown", {})
+        if "strategy_d_trust_gate" in act_fp and "strategy_b_short_gap_interp" in act_fp:
+            lines.extend(
+                [
+                    "",
+                    "### Table 4C — Activity-Specific False Positive Breakdown (`all_4_imus` RF)",
+                    "",
+                    "| Activity | Strategy B Neg Cov Win | Strategy B Win FP Rate | Strategy B False Ev | Strategy D Neg Cov Win | Strategy D Win FP Rate | Strategy D False Ev |",
+                    "|---|---:|---:|---:|---:|---:|---:|",
+                ]
+            )
+            b_map = act_fp["strategy_b_short_gap_interp"]
+            d_map = act_fp["strategy_d_trust_gate"]
+            for act_name in d_map:
+                bv = b_map.get(act_name, {})
+                dv = d_map.get(act_name, {})
+                lines.append(
+                    f"| {act_name} | {bv.get('negative_covered_windows', 0):,} | {_fmt(bv.get('window_fp_rate'), 4)} | {bv.get('false_events', 0)} | "
+                    f"{dv.get('negative_covered_windows', 0):,} | {_fmt(dv.get('window_fp_rate'), 4)} | {dv.get('false_events', 0)} |"
+                )
+
+        clin_corr = r3_data.get("clinical_correlations", {})
+        if clin_corr:
+            lines.extend(
+                [
+                    "",
+                    "### Table 4D — Post-Hoc Exploratory Clinical Correlations (RF Strategy D, Uncorrected for Multiple Testing)",
+                    "",
+                    "| Clinical Variable | `specificity` Spearman $\\rho$ ($n$, $p$) | `f1` Spearman $\\rho$ ($n$, $p$) | `event_recall` Spearman $\\rho$ ($n$, $p$) | `coverage_percent` Spearman $\\rho$ ($n$, $p$) |",
+                    "|---|---|---|---|---|",
+                ]
+            )
+            for cvar in ("updrs_iii", "h_y", "fes-i", "fog_q", "pdq8", "moca", "age", "disease_duration"):
+                cells = []
+                for mcol in ("specificity", "f1", "event_recall", "coverage_percent"):
+                    item = clin_corr.get(mcol, {}).get(cvar, {})
+                    if item:
+                        cells.append(f"{item['spearman_rho']:+.4f} ($n={item['n']}, p={item['p_value']:.4f}$)")
+                    else:
+                        cells.append("N/A")
+                lines.append(f"| `{cvar}` | " + " | ".join(cells) + " |")
+
+    # Section 5 — Paired Subject-Level Statistical Comparisons
+    lines.extend(["", "---", "", "## 5. Table 5 — Subject-Level Statistical Comparisons (Paired Wilcoxon, Small $n \\le 22$ Caution)", ""])
+    f_rf = pd.read_csv(runs_dir / "stage1_random_forest_all_4_imus" / "fold_metrics.csv")
+    f_hgb = pd.read_csv(runs_dir / "stage1_hist_gb_all_4_imus" / "fold_metrics.csv")
+    f_hier = pd.read_csv(runs_dir / "stage2_hierarchical_routing_rf" / "fold_metrics.csv")
+    f_ar = pd.read_csv(runs_dir / "stage2_ablation_ankleR_rf" / "fold_metrics.csv")
+    f_emp_rf = pd.read_csv(runs_dir / "stage2_synthetic_empirical_replay" / "fold_metrics.csv")
+    f_emp_h = pd.read_csv(runs_dir / "stage2_hierarchical_synthetic_empirical_replay" / "fold_metrics.csv")
+    f_m500_rf = pd.read_csv(runs_dir / "stage2_synthetic_markov_500ms" / "fold_metrics.csv")
+    f_m500_h = pd.read_csv(runs_dir / "stage2_hierarchical_synthetic_markov_500ms" / "fold_metrics.csv")
+
+    wilcoxon_specs = [
+        ("RF 4-IMU Natural: Strategy D vs. B", f_rf[f_rf["strategy_name"] == "strategy_b_short_gap_interp"], f_rf[f_rf["strategy_name"] == "strategy_d_trust_gate"], ("coverage_percent", "f1", "pr_auc", "specificity", "event_recall", "false_alerts_per_total_hour")),
+        ("Natural: Hierarchical C+D vs. RF 4-IMU D", f_rf[f_rf["strategy_name"] == "strategy_d_trust_gate"], f_hier[f_hier["strategy_name"] == "strategy_cd_fallback_plus_trust_gate"], ("coverage_percent", "f1", "pr_auc", "specificity", "false_alerts_per_total_hour")),
+        ("Natural: Hierarchical C+D vs. Hierarchical C", f_hier[f_hier["strategy_name"] == "strategy_c_hierarchical_fallback"], f_hier[f_hier["strategy_name"] == "strategy_cd_fallback_plus_trust_gate"], ("coverage_percent", "f1", "specificity")),
+        ("Empirical Replay: Hierarchical C+D vs. RF 4-IMU D", f_emp_rf[f_emp_rf["strategy_name"] == "strategy_d_trust_gate"], f_emp_h[f_emp_h["strategy_name"] == "strategy_cd_fallback_plus_trust_gate"], ("coverage_percent", "event_recall", "false_alerts_per_total_hour")),
+        ("Markov 500ms: Hierarchical C+D vs. RF 4-IMU D", f_m500_rf[f_m500_rf["strategy_name"] == "strategy_d_trust_gate"], f_m500_h[f_m500_h["strategy_name"] == "strategy_cd_fallback_plus_trust_gate"], ("coverage_percent", "event_recall", "specificity", "false_alerts_per_total_hour")),
+        ("Ablation Natural: `ankleR_only` D vs. 4-IMU D", f_rf[f_rf["strategy_name"] == "strategy_d_trust_gate"], f_ar[f_ar["strategy_name"] == "strategy_d_trust_gate"], ("f1", "pr_auc", "false_alerts_per_total_hour")),
+        ("Model Natural: `HistGB` D vs. `RF` D", f_rf[f_rf["strategy_name"] == "strategy_d_trust_gate"], f_hgb[f_hgb["strategy_name"] == "strategy_d_trust_gate"], ("coverage_percent", "specificity", "false_alerts_per_total_hour")),
+    ]
+    comp_rows: list[str] = []
+    for label, df_a, df_b, metrics_tuple in wilcoxon_specs:
+        for metric_col in metrics_tuple:
+            w = paired_wilcoxon_comparison(df_a, df_b, metric_col=metric_col)
+            comp_rows.append(
+                f"| {label} | `{metric_col}` | {w['n_paired']} | {_fmt(w['median_diff_b_minus_a'], 4)} | {_fmt(w['p_value'], 4)} |"
+            )
+    lines.extend(
+        [
+            "| Comparison (B minus A) | Metric | Evaluable Subjects | Median $\\Delta$ (B - A) | Wilcoxon $p$ |",
+            "|---|---|---:|---:|---:|",
+            *comp_rows,
+        ]
+    )
+
+    # Section 6 — Held-Out Permutation Feature Importance
     imp_path = Path("results/permutation_importance_all_4_imus.csv")
     if imp_path.exists():
         imp_df = pd.read_csv(imp_path).head(12)
         lines.extend(
             [
                 "",
-                "## 5. Table 5 — Top Held-Out Features (LOSO Permutation Importance on Balanced Accuracy)",
+                "---",
+                "",
+                "## 6. Table 6 — Top Held-Out Features (Unified-RF LOSO Permutation Importance on Balanced Accuracy)",
                 "",
                 "| Rank | Feature | Mean Importance | Std Across Evaluable Folds | Evaluable Folds |",
                 "|---:|---|---:|---:|---:|",
@@ -186,10 +344,16 @@ def main() -> None:
     lines.extend(
         [
             "",
-            "## 6. Threats to Validity & Protocol Notes",
-            "1. **Cohort size (`n = 22`):** Bootstrap 95% CIs and paired Wilcoxon p-values must be treated cautiously; 6 subjects have zero FoG episodes.",
-            "2. **Protocol distinction:** Original FoG-STAR literature evaluated a single-ankle CNN on an 11-train / 5-val / 6-test split; FoG-Trust evaluates under full 22-subject LOSO cross-validation.",
-            "3. **Natural vs. Synthetic Missingness:** Controlled Markov burst runs (`stage2_synthetic_markov_*`) and empirical replay are explicitly separated from natural FoG-STAR observations.",
+            "---",
+            "",
+            "## 7. Verified Methodological Interpretations & Threats to Validity",
+            "",
+            "1. **Where Hierarchical Routing (`C+D`) Actually Excels:** Under natural FoG-STAR recordings, fixed `4-IMU Strategy D` already achieves higher coverage (`80.68%` vs. `78.43%`, $p=0.5446$ n.s.) with significantly fewer false alerts (`63.68` vs. `93.22` FA/hr, $p=0.0100$). Hierarchical routing demonstrates its core architectural value under **severe multi-node empirical replay and burst failures**, eliminating sensor-loss event misses (`0/101` vs. `29/101`), lifting coverage (`80.09%` vs. `60.40%`, $p=0.0033$) and event recall (`81/101` vs. `43/101`, $p=0.0033$), at the explicit cost of higher reduced-node `FA/hr` (`111.60` vs. `68.27`, $p=0.0111$; Markov 500ms `176.59` vs. `72.21`, $p=0.0000$).",
+            "2. **Risk–Coverage (AURC) Mechanics:** Stage 1 AURC cleanly separates ranking policies (`A=0.2008`, `B=0.0852`, `D=0.0903` RF; identical to `5_Reliability_Results.py` to 4 decimals). Blending completeness score (`100.0` across `84.8%` of natural windows) 50/50 with calibrated confidence in `trust_2d` slightly dilutes pure confidence ranking (`0.0903` vs. `0.0852`) when RF already handles minor missingness well. In natural Hierarchical routing (`C` vs. `C+D`), `99.97%` (`10,596/10,599`) of routed windows have `tier_quality_score = 100.0`, producing equal rank order (`0.1092`), whereas Markov 500ms bursts (`42.61%` at `100.0`) separate them (`0.1632` vs. `0.1647`).",
+            "3. **Why Ambiguity Abstention Raises `FA/hr` on Noisy Models:** When noisy models (`LogReg`, `back_only`, `Hierarchical Markov 500ms`) produce prolonged false-positive episodes, abstaining borderline intermediate frames splits one long false event across `> 2,000 ms` gaps into disjoint false alerts (`259 -> 269` on Hierarchical Markov 500ms `C -> C+D`). Adding event persistence (`min_consecutive_fog_windows=2`) reduces RF Strategy D false alerts from `63.68` to `45.30` FA/hr while shifting median causal delay from `783.3 ms` to `983.3 ms` and event recall from `0.7723` to `0.7228`.",
+            "4. **Edge Compute Feasibility (`HistGB` vs. `<10 ms` End-to-End Target):** `HistGB` (`0.29 MB`) reduces single-window NumPy classifier inference to `1.889 ms` (`6.4x` faster and `18.8x` smaller than RF's `12.000 ms` / `5.50 MB`) with strong pooled accuracy (`F1=0.7200`, `PR-AUC=0.7255`, `87/101` events, higher `FA/hr=107.66`). However, **no 4-IMU pipeline satisfies `<10 ms` end-to-end latency** (`10.19–22.84 ms` on CPU) because 24-channel `extract_window_features` + `score_windows` takes `9.29–14.57 ms`. Sub-10 ms end-to-end execution with 3-channel single-sensor `HistGB` (where `ankleL_gyro` extraction takes `3.278 ms`) remains a plausible hypothesis requiring direct future benchmarking.",
+            "5. **Platt Calibration Nuances:** Grouped Platt sigmoid scaling markedly improves `LogisticRegression` Brier (`0.1781 -> 0.1519`, ECE `0.1458 -> 0.0963`) and modestly improves `HistGB` (`0.1113 -> 0.1108`, ECE `0.0323 -> 0.0280`), while slightly lowering RF ECE (`0.0298 -> 0.0224`) at slightly higher Brier (`0.1140 -> 0.1168`) because `balanced_subsample` RF is already near-calibrated.",
+            "6. **Cohort, `ankleR_only`, & Clinical Limitations:** `ankleR_only D` achieves the highest pooled window F1 (`0.7597`), yet participant-level comparison vs. `4-IMU D` is non-significant (`n=16`, `+0.0163`, $p=0.3942$) and raises `FA/hr` (`105.04` vs. `63.68`, $p=0.0176`). All clinical Spearman correlations (`n=15–22`) are post-hoc exploratory findings without multiplicity correction; `6` of `22` participants lack FoG episodes; and 22-subject LOSO is distinct from the original FoG-STAR 11/5/6 protocol.",
             "",
         ]
     )
@@ -198,43 +362,33 @@ def main() -> None:
     out_path.write_text("\n".join(lines), encoding="utf-8")
     print(f"[OK] Generated {out_path} ({len(all_metrics)} strategy rows included).")
 
-    # Also write crisp 1-page supervisor outreach brief
-    rf_rows = all_metrics[all_metrics["run_id"] == "stage1_random_forest_all_4_imus"] if not all_metrics.empty else pd.DataFrame()
-    hier_rows = all_metrics[all_metrics["run_id"] == "stage2_hierarchical_routing_rf"] if not all_metrics.empty else pd.DataFrame()
-    ar_rows = all_metrics[all_metrics["run_id"] == "stage2_ablation_ankleR_rf"] if not all_metrics.empty else pd.DataFrame()
-    m100_rows = all_metrics[all_metrics["run_id"] == "stage2_synthetic_markov_100ms"] if not all_metrics.empty else pd.DataFrame()
-
+    # Concise 1-page supervisor summary strictly aligned with Section 4 guardrails
     brief_lines = [
         "# FoG-Trust — 1-Page Research Summary for Prospective Supervisors",
         "",
-        "> **Scope Disclaimer:** Retrospective research prototype analyzing the public FoG-STAR dataset; not a clinical or diagnostic device.",
+        "> **Scope Disclaimer:** Retrospective offline research prototype analyzing the public FoG-STAR dataset; not a clinical or diagnostic device.",
+        "> **Verification:** Post-audit verified across 22 participant-disjoint LOSO folds (`POST_AUDIT_VERIFICATION_REPORT.md`: **PASS**, `44/44` automated checks).",
         "",
         "## Core Problem",
-        "Wearable inertial monitoring of Freezing of Gait (FoG) in Parkinson's disease depends on wireless Bluetooth Low Energy (BLE) links that experience both short packet losses and prolonged node dropouts. Standard classifiers assume complete inputs or silently extrapolate across missing intervals—emitting confident `NO_FOG` outputs even when sensors disconnect.",
+        "Wearable Freezing-of-Gait (FoG) detectors operating over wireless Bluetooth Low Energy (BLE) experience both sub-second packet drops and prolonged node disconnections. Standard classifiers assume complete inputs or silently extrapolate across missing intervals—emitting confident `NO_FOG` decisions even when body-worn sensors drop out.",
         "",
-        "## Empirical Discovery from FoG-STAR Audit (n = 22, 329,027 samples)",
-        "- **Timestamp & Schema Audit:** Released `sensor_data.csv` encodes timestamps in seconds (`1/60 s`, `60.0 Hz`) despite README summary documentation stating milliseconds.",
-        f"- **Failure Anatomy:** All `{m['overall_stream_gap_summary']['total_gap_runs']}` natural `NaN` runs are prolonged multi-second dropouts (`10.5–77.6 s`), with strong co-failure between `ankleL` and `back` ($\\phi = {sm['cross_node_phi_correlation']['ankleL']['back']:.3f}$), whereas `wrist` drops independently ($\\phi = {sm['cross_node_phi_correlation']['ankleL']['wrist']:.3f}$). `0.0%` of samples lose all 4 IMUs simultaneously.",
+        "## Empirical Discovery from FoG-STAR Audit (n = 22, 329,027 samples, 101 episodes)",
+        "- **Timestamp & Schema Audit:** Released `sensor_data.csv` encodes timestamps in **seconds** (`1/60 s`, `60.0 Hz`) rather than milliseconds as stated in README documentation; all `177` natural `NaN` runs are multi-second macro-outages (`10.52–77.62 s`, `0.0% <= 100 ms`).",
+        f"- **Cross-Node Failure Physics:** `ankleL` and `back` exhibit strong co-failure ($\\phi = {sm['cross_node_phi_correlation']['ankleL']['back']:.3f}$), whereas `wrist` drops independently ($\\phi = {sm['cross_node_phi_correlation']['ankleL']['wrist']:.3f}$). `0.0%` of samples lose all 4 IMUs simultaneously.",
         "",
-        "## Proposed Architecture & Evaluation Protocol",
-        "1. **Strict 22-Subject LOSO Cross-Validation:** Zero subject leakage; imputation, scaling, grouped Platt sigmoid calibration, and thresholds fit strictly on training participants.",
-        "2. **Two-Dimensional Trust Gate:** Separates `TRUSTED PREDICTION`, `ABSTAINED — SENSOR DROPOUT`, and `ABSTAINED — AMBIGUOUS MOTION` on a fixed test universe evaluated via Risk–Coverage curves (AURC).",
-        "3. **Hierarchical Sensor-Subset Routing:** Dynamically falls back across trained IMU subsets (`All 4` → `Ankles+Back` → `Dual-Ankle` → `Single-Ankle` / `Back` / `Wrist`) when peripheral nodes fail.",
-        "4. **Three-State Event Attribution:** Links `FOG → UNCERTAIN_GAP → FOG` without false episode splitting, attributing missed episodes to *Model Error* vs. *Sensor Loss* across *Shuffling*, *Trembling*, and *Akinesia*.",
+        "## Architecture & Verified Protocol",
+        "1. **Strict 22-Subject LOSO Cross-Validation:** Zero subject leakage across `10,599` fixed test windows (`2.0 s` windows, `0.5 s` stride); imputation, scaling, grouped Platt calibration, and thresholds fit strictly on training participants.",
+        "2. **Two-Dimensional Trust Gate:** Separates `TRUSTED PREDICTION`, `ABSTAINED — SENSOR DROPOUT`, and `ABSTAINED — AMBIGUOUS MOTION`, evaluated via Risk–Coverage curves (AURC) and strictly causal episode detection latency (`383.3–1083.3 ms`).",
+        "3. **Hierarchical Sensor-Subset Routing (`C` / `C+D`):** Dynamically routes across 7 trained IMU configurations ordered by empirical availability (`All 4` -> `Ankles+Back` -> `Dual-Ankle` -> `ankleR` -> `ankleL` -> `back` -> `wrist`), with test-only synthetic Markov (`100–1000 ms`) and held-out-excluded empirical replay stress tests.",
+        "4. **Three-State Episode Attribution:** Bridges `FOG -> UNCERTAIN_GAP -> FOG` across bounded interruptions without false episode splitting, attributing misses to *Model Error* vs. *Sensor Loss* across *Shuffling*, *Trembling*, and *Akinesia*.",
         "",
+        "## Key Post-Audit Experimental Findings (`configs/default.yaml`: RF 150 trees; HistGB 60 iters)",
+        "- **Natural Stage 1 Trust Gate (`RF`, `all_4_imus`):** Strategy `D` lifts F1 (`0.6424 -> 0.7074`), PR-AUC (`0.6287 -> 0.6531`), and specificity (`0.8809 -> 0.9202`, $p=0.0012$) while cutting false alerts (`79.43 -> 63.68` FA/hr, Wilcoxon $p=0.0311$, `n=22`) at `80.68%` coverage (`78/101` events vs. `88/101` for `B`; `k=2` persistence further lowers `FA/hr` to `45.30`).",
+        "- **Compact Edge Inference (`HistGB`, `0.29 MB`):** `HistGB` (`60` iters) reaches **`1.89 ms`** NumPy classifier inference (`6.4x` faster, `18.8x` smaller than RF's `12.00 ms` / `5.50 MB`) with `0.7200` F1 / `0.7255` PR-AUC / `87/101` events (`D`, higher `FA/hr=107.66`). End-to-end 4-IMU CPU latency remains `13.74 ms` (`11.85 ms` 24-ch feature extraction), motivating future sub-10 ms single-sensor `HistGB` benchmarks.",
+        "- **Why Hierarchical Routing (`C+D`) Matters Under Severe Multi-Node Loss:** On clean natural data, fixed `4-IMU D` matches or outperforms Hierarchical `C+D` (`80.68%` vs. `78.43%` coverage, $p=0.5446$ n.s.; `63.68` vs. `93.22` FA/hr, $p=0.0100$). Under **held-out empirical multi-node dropout replay** (`32.59%` missing), monolithic Strategy `A` collapses (`9.43%` cov), Strategy `B` degrades (`F1=0.4517`, `ECE=0.1120`), and monolithic `D` loses `29/101` events (`60.40%` cov, `F1=0.5987`), whereas **Hierarchical `C+D` eliminates sensor-loss misses (`0/101`)**, recovering `80.09%` coverage ($p=0.0033$), `81/101` events ($p=0.0033$), and `F1=0.6590` (`111.60` FA/hr, $p=0.0111$).",
+        "- **Controlled Short-Burst Stress (`Markov 100 ms`, `26.44%` missing):** Naive complete-case `Strategy A` drops to `0.00%` coverage (`0/101`), while `Strategy B` preserves `98.02%` coverage (`89/101`) and `Strategy D` retains `F1=0.7043` (`73.29%` cov, `69/101`).",
+        "- **Single-Sensor & Scope Caveats:** `ankleR_only D` attains highest pooled window F1 (`0.7597`, non-sig vs. `4-IMU D` $p=0.3942$, higher `FA/hr=105.04`, $p=0.0176$); `22`-subject LOSO (`n=16` symptomatic) is distinct from the original FoG-STAR `11/5/6` split.",
     ]
-    if not all_metrics.empty:
-        brief_lines.append("## Headline Measured LOSO Outcomes")
-        for df_sub in (rf_rows, hier_rows, ar_rows, m100_rows):
-            for _, r in df_sub.iterrows():
-                brief_lines.append(
-                    f"- **`{r['run_id']}` / `{r['strategy_name']}`:** "
-                    f"Coverage `{_fmt(r['coverage_percent'], 1)}%` | Window F1 `{_fmt(r['window_f1'])}` | "
-                    f"PR-AUC `{_fmt(r['window_pr_auc'])}` | AURC `{_fmt(r['aurc'])}` | "
-                    f"Detected `{int(r['detected_event_count'])}/{int(r['total_gt_episodes'])}` "
-                    f"(ModelErr=`{int(r['missed_model_error_count'])}`, SensorLoss=`{int(r['uncertain_sensor_loss_count'])}`) | "
-                    f"FA/hr `{_fmt(r['false_alerts_per_total_hour'], 2)}`"
-                )
     Path("docs/supervisor_one_pager.md").write_text("\n".join(brief_lines) + "\n", encoding="utf-8")
     print("[OK] Generated docs/supervisor_one_pager.md.")
 

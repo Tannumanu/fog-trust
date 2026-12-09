@@ -1,96 +1,51 @@
 # FoG-Trust — Experiment & Artifact Registry
 
-**Purpose:** Reproducible ledger of every dataset audit, experiment run, and explainability output currently present in `results/`, including exact timestamps, true vs. logged hyperparameters, metrics, and scientific validity status.  
+**Purpose:** Reproducible ledger of verified post-audit dataset audits, LOSO experiment bundles (`2038ea4..4cecd20`), sensitivity analyses, and explainability artifacts currently in `results/`.  
 **Authoritative Dataset Checksum (`sensor_data.csv`):** `888875133fef386affddd0a5864f122d527d8d7bc588a69905cc0871bef53477`  
-**Evaluation Universe:** `10,599` sliding windows (`2.0 s` / `0.5 s` stride; `2,336` FoG, `8,263` non-FoG), `22` subjects (`16` with FoG, `6` with 0 FoG), `101` GT episodes (`1.523` hours).
+**Evaluation Universe:** `10,599` sliding windows (`2.0 s` / `0.5 s` stride; `2,336` FoG, `8,263` non-FoG at default `fog_fraction_threshold=0.25`), `22` subjects (`16` with FoG, `6` with `0` FoG), `101` GT episodes (`1.523` hours).  
+**Legacy Pre-Audit Runs (`0fcf298`, 2026-12-08):** Preserved for provenance in `results/archive_pre_audit_v0/runs/` (superseded; do not cite alongside post-audit runs).
 
 ---
 
-## 1. Non-Run Artifacts
+## 1. Non-Run Artifacts (Post-Audit Verified)
 
-| Artifact Path | Generated UTC | Seed / Params | Key Output / Provenance Note | Status |
+| Artifact Path | Generated UTC | Params / Source | Key Output / Provenance Note | Status |
 |---|---|---|---|---|
-| `results/data_audit.json` & `docs/data_audit_report.md` | `2026-12-08T16:36:18Z` | `expected_hz=60.0` | Verified `329,027 × 31` CSV, `seconds` timestamps, `177` macro `NaN` runs (`10.52–77.62 s`), `ankleL–back` $\phi=0.480$. Note: per-subject `node_missing_pct` only checks `acc_x`/`gyro_x`. | **VERIFIED** (minor partial-axis caveat) |
-| `results/permutation_importance_all_4_imus.csv` & `results/runs/stage1_random_forest_all_4_imus/permutation_importance.csv` | `2026-12-09T03:29Z` (08:59 IST) | `seed=42`, `n_estimators=120`, `inner_cv=3`, `n_repeats=2` (`run_xai_and_ankleL.py`) | Top features across 16 evaluable folds: `ankleR_gyro_z_rms` (`0.0131`), `ankleL_gyro_z_energy` (`0.0114`), `ankleR_gyro_z_std` (`0.0112`), `ankleR_acc_freeze_index` (`0.0097`). **Provenance Warning:** Saved inside `stage1_random_forest_all_4_imus/` (`300` trees) even though computed with `120` trees. | **PROVISIONAL** (hyperparameter mismatch with Stage 1 RF) |
-| `docs/research_report_draft.md` & `docs/supervisor_one_pager.md` | `2026-12-09T03:29:31Z` (08:59 IST) | Auto-compiled by `scripts/generate_research_summary.py` | Summarizes 14 run folders, Wilcoxon tests, and top-12 permutation features. **Audit Warning:** Reflects pre-fix outputs (identical `AURC`, `300` vs `120` tree mixing, confounded synthetic stress results). | **SUPERSEDED BY AUDIT** (re-compile after P0/P1 fixes) |
+| `results/data_audit.json` & `docs/data_audit_report.md` | `2026-12-09T05:16:02Z` | `expected_hz=60.0` (`audit.py` fixed full-axis check) | Verified `329,027 × 31` CSV, `seconds` timestamps, `177` macro `NaN` runs (`10.52–77.62 s`), `ankleL–back` $\phi=0.480$. | **VERIFIED** |
+| `results/post_audit_all_metrics.csv` | `2026-12-09T08:33Z` | `54` strategy rows across `19` runs | Verified `0` numerical mismatches against raw `results/runs/*/metrics_summary.csv`. | **VERIFIED** |
+| `results/permutation_importance_all_4_imus.csv` & `runs/stage1_random_forest_all_4_imus/permutation_importance.csv` | `2026-12-09T07:53Z` | `seed=42`, `n_estimators=150`, `max_depth=14`, `n_repeats=3` (`run_stage2_experiments.py`) | Top across `16` evaluable held-out folds (`balanced_accuracy`): `ankleR_gyro_z_rms` (`0.0155`), `ankleR_gyro_z_energy` (`0.0121`), `ankleL_gyro_z_rms` (`0.0114`), `ankleL_gyro_z_median` (`0.0113`), `ankleR_acc_freeze_index` (`0.0105`). | **VERIFIED** |
+| `results/exp_r3_fog_threshold_sensitivity.csv` & `results/exp_r3_event_activity_clinical_analysis.json` | `2026-12-09T08:04Z` | `run_sensitivity_r3.py` (`seed=42`, `n_estimators=150`) | Threshold sweep (`0.10/0.25/0.50`), persistence (`k=1,2`) × overlap (`0.1,0.3`), activity FPs, exploratory clinical Spearman correlations. | **VERIFIED** |
+| `docs/POST_AUDIT_VERIFICATION_REPORT.md` | `2026-12-09` | Independent Audit by Antigravity 2 | Confirms **PASS** (`44/44` pytest, 0 leakage, AURC/causal delay/HistGB/synthetic isolation verified). | **VERIFIED** |
+| `docs/research_report_draft.md` & `docs/supervisor_one_pager.md` | `2026-12-09` (`scripts/generate_research_summary.py`) | Rewritten from `post_audit_all_metrics.csv`, `exp_r3_*`, `permutation_importance_all_4_imus.csv` | Rewritten using verified post-audit outputs & all 6 `POST_AUDIT_VERIFICATION_REPORT.md` Section 4 guardrails. | **REWRITTEN & ALIGNED** |
 
 ---
 
-## 2. Executed LOSO Experiment Runs (`results/runs/`)
+## 2. Executed Post-Audit LOSO Runs (`results/runs/`, Verified `2026-12-09T05:38Z–08:33Z`)
 
-> **Important Provenance Warning Across All Stage 2 Runs:** `run_stage2_experiments.py` and `run_xai_and_ankleL.py` hardcoded `n_estimators=120, inner_cv_splits=3`, whereas `export_experiment_bundle` dumped `configs/default.yaml` (`n_estimators: 300`) into `run_metadata.json`. True tree counts are visible via `model_size_mb` (`4.37–7.01 MB` vs `10.83 MB` in Stage 1).  
-> **Important AURC Warning:** In all runs below, `aurc` is identical across Strategies A, B, and D (or C and C+D) due to a bug in `cross_validation.py` L350–356. **Do not cite AURC values as comparative strategy evidence.**
+All `19` runs use unified `configs/default.yaml` (`n_estimators=150, max_depth=14, min_samples_leaf=2, inner_cv_splits=5` for RF/LR; `max_iter=60, max_depth=5, max_leaf_nodes=15, max_bins=64` for HistGB; `short_gap_limit_ms=100.0`; `min_consecutive_fog_windows=1`), evaluate across identical `22` participant-disjoint LOSO folds, and log exact `actual_runtime_config`.
 
 ### Table 2A — Run Provenance & Computational Efficiency
 
-| Run ID | Timestamp (UTC) | Model | Sensor Config (`ch`) | Actual Trees / `inner_cv` | Logged Config Trees | Size (MB) | Mean Lat (ms) | p95 Lat (ms) | Condition | Validity Tag |
-|---|---|---|---|---:|---:|---:|---:|---:|---|---|
-| `stage1_dummy_all_4_imus` | `2026-12-08T16:54:17Z` | `dummy` | `all_4_imus` (`24`) | N/A | `300` | `0.013` | `8.18` | `10.32` | Natural | **VALID** (AURC bug only) |
-| `stage1_logistic_regression_all_4_imus` | `2026-12-08T16:59:50Z` | `logistic_regression` | `all_4_imus` (`24`) | `inner_cv=5` | `300` | `0.026` | `7.92` | `9.95` | Natural | **PROVISIONAL** (AURC & `q_thr` dead at `45`) |
-| `stage1_random_forest_all_4_imus` | `2026-12-08T17:15:06Z` | `random_forest` | `all_4_imus` (`24`) | `300` / `5` | `300` | `10.826` | `54.15` | `69.17` | Natural | **PROVISIONAL** (AURC, `q_thr=45` dead, FI `0.0` bug) |
-| `stage2_hierarchical_routing_rf` | `2026-12-08T17:36:00Z` | `random_forest` | `hierarchical_4_imu_tiers` (`24`) | `120` / `3` | `300` | `4.370` | `34.44` | `46.15` | Natural | **PROVISIONAL** (Tier 1 size only, median-imputed train, AURC) |
-| `stage2_ref_ankleL_gyro_rf` | `2026-12-08T17:39:14Z` | `random_forest` | `reference_ankleL_gyro` (`3`) | `120` / `3` | `300` | `6.662` | `28.50` | `41.40` | Natural | **PROVISIONAL** (`120` vs `300` trees, AURC) |
-| `stage2_ablation_ankleR_rf` | `2026-12-08T17:42:25Z` | `random_forest` | `ankleR_only` (`6`) | `120` / `3` | `300` | `5.417` | `27.48` | `37.08` | Natural | **PROVISIONAL** (`120` vs `300` trees, AURC) |
-| `stage2_ablation_back_rf` | `2026-12-08T17:45:42Z` | `random_forest` | `back_only` (`6`) | `120` / `3` | `300` | `5.757` | `31.55` | `48.64` | Natural | **PROVISIONAL** (`120` vs `300` trees, AURC) |
-| `stage2_ablation_wrist_rf` | `2026-12-08T17:48:51Z` | `random_forest` | `wrist_only` (`6`) | `120` / `3` | `300` | `7.005` | `24.02` | `32.70` | Natural | **PROVISIONAL** (`120` vs `300` trees, AURC) |
-| `stage2_ablation_ankleL_rf` | `2026-12-09T03:20:29Z` | `random_forest` | `ankleL_only` (`6`) | `120` / `3` | `300` | `5.383` | `18.97` | `25.79` | Natural | **PROVISIONAL** (`120` vs `300` trees, AURC) |
-| `stage2_synthetic_markov_100ms` | `2026-12-08T18:02:28Z` | `random_forest` | `synthetic_markov_100ms` (`24`) | `120` / `3` | `300` | `4.521` | `38.12` | `49.65` | Synthetic (`100ms`, `20%`, co-drop `0.8`) | **CONFOUNDED** (Global train+test corruption) |
-| `stage2_synthetic_markov_250ms` | `2026-12-08T18:12:51Z` | `random_forest` | `synthetic_markov_250ms` (`24`) | `120` / `3` | `300` | `4.686` | `25.83` | `30.90` | Synthetic (`250ms`, `20%`, co-drop `0.8`) | **CONFOUNDED** (Global train+test corruption) |
-| `stage2_synthetic_markov_500ms` | `2026-12-08T18:22:02Z` | `random_forest` | `synthetic_markov_500ms` (`24`) | `120` / `3` | `300` | `4.861` | `27.12` | `37.33` | Synthetic (`500ms`, `20%`, co-drop `0.8`) | **CONFOUNDED** (Global train+test corruption) |
-| `stage2_synthetic_markov_1000ms` | `2026-12-08T18:30:57Z` | `random_forest` | `synthetic_markov_1000ms` (`24`) | `120` / `3` | `300` | `4.932` | `28.39` | `39.58` | Synthetic (`1000ms`, `20%`, co-drop `0.8`) | **CONFOUNDED** (Global train+test corruption) |
-| `stage2_synthetic_empirical_replay` | `2026-12-08T18:34:38Z` | `random_forest` | `synthetic_empirical_replay` (`24`) | `120` / `3` | `300` | `4.640` | `24.08` | `29.29` | Synthetic (Empirical replay, `155` masks) | **CONFOUNDED** (Global train+test + self-mask leak) |
+| Run ID | Timestamp (UTC) | Model | Sensor Config (`ch`) | Condition | Size (B / MB) | NumPy Inf (ms) | Feat Ext (ms) | E2E (ms) | Peak RSS (MB) | Verdict |
+|---|---|---|---|---|---:|---:|---:|---:|---:|---|
+| `stage1_dummy_all_4_imus` | `05:38:17Z` | `dummy` | `all_4_imus` (`24`) | Natural | `13,552` (`0.013`) | `0.422` | `10.194` | `10.616` | `1727.94` | **PASS** |
+| `stage1_logistic_regression_all_4_imus` | `05:41:30Z` | `logistic_regression` | `all_4_imus` (`24`) | Natural | `27,657` (`0.026`) | `0.880` | `9.313` | `10.193` | `1727.94` | **PASS** |
+| `stage1_random_forest_all_4_imus` | `05:46:37Z` | `random_forest` | `all_4_imus` (`24`) | Natural | `5,767,289` (`5.50`) | `12.000` | `10.192` | `22.192` | `1727.94` | **PASS** |
+| `stage1_hist_gb_all_4_imus` | `08:33:14Z` | `hist_gb` | `all_4_imus` (`24`) | Natural | `306,601` (`0.29`) | `1.889` | `11.848` | `13.737` | `1727.63` | **PASS** |
+| `stage2_hierarchical_routing_rf` | `06:44:51Z` | `random_forest` | `hierarchical_4_imu_tiers` (`24`) | Natural (`7` specialists) | `45,796,991` (`43.68`) | `10.765` | `12.076` | `22.841` | `1775.63` | **PASS** |
+| `stage2_ref_ankleL_gyro_rf` | `06:51:59Z` | `random_forest` | `reference_ankleL_gyro` (`3`) | Natural | `8,711,497` (`8.31`) | `10.534` | `3.278` | `13.812` | `1783.08` | **PASS** |
+| `stage2_ablation_ankleL_rf` | `06:59:58Z` | `random_forest` | `ankleL_only` (`6`) | Natural | `7,240,681` (`6.91`) | `20.293` | `8.732` | `29.025` | `1806.34` | **PASS** |
+| `stage2_ablation_ankleR_rf` | `07:10:20Z` | `random_forest` | `ankleR_only` (`6`) | Natural | `7,188,361` (`6.86`) | `13.979` | `5.821` | `19.799` | `1821.91` | **PASS** |
+| `stage2_ablation_back_rf` | `07:18:50Z` | `random_forest` | `back_only` (`6`) | Natural | `7,476,313` (`7.13`) | `12.951` | `5.611` | `18.561` | `1821.91` | **PASS** |
+| `stage2_ablation_wrist_rf` | `07:27:20Z` | `random_forest` | `wrist_only` (`6`) | Natural | `9,156,105` (`8.73`) | `12.304` | `5.943` | `18.246` | `1821.91` | **PASS** |
+| `stage2_synthetic_markov_100ms` | `07:39:03Z` | `random_forest` | `synthetic_markov_100ms` (`24`) | Held-out Markov (`26.44%` miss) | `5,767,289` (`5.50`) | `10.665` | `13.835` | `24.500` | `1882.11` | **PASS** *(P2 `meta_miss=0`)* |
+| `stage2_synthetic_markov_250ms` | `07:40:27Z` | `random_forest` | `synthetic_markov_250ms` (`24`) | Held-out Markov (`26.48%` miss) | `5,767,289` (`5.50`) | `9.914` | `13.343` | `23.257` | `1882.11` | **PASS** *(P2 `meta_miss=0`)* |
+| `stage2_synthetic_markov_500ms` | `07:41:44Z` | `random_forest` | `synthetic_markov_500ms` (`24`) | Held-out Markov (`26.76%` miss) | `5,767,289` (`5.50`) | `10.176` | `12.559` | `22.735` | `1882.11` | **PASS** *(P2 `meta_miss=0`)* |
+| `stage2_synthetic_markov_1000ms` | `07:42:52Z` | `random_forest` | `synthetic_markov_1000ms` (`24`) | Held-out Markov (`26.76%` miss) | `5,767,289` (`5.50`) | `9.712` | `13.130` | `22.842` | `1882.11` | **PASS** *(P2 `meta_miss=0`)* |
+| `stage2_synthetic_empirical_replay` | `07:44:50Z` | `random_forest` | `synthetic_empirical_replay` (`24`) | Held-out Empirical (`32.59%` miss) | `5,767,289` (`5.50`) | `9.804` | `13.083` | `22.887` | `2338.00` | **PASS** *(P2 `meta_miss=0`)* |
+| `stage2_hierarchical_synthetic_markov_500ms` | `07:43:58Z` | `random_forest` | `hierarchical_4_imu_tiers` (`24`) | Held-out Markov `500ms` | `45,796,991` (`43.68`) | `9.702` | `13.277` | `22.978` | `2338.00` | **PASS** |
+| `stage2_hierarchical_synthetic_empirical_replay` | `07:45:47Z` | `random_forest` | `hierarchical_4_imu_tiers` (`24`) | Held-out Empirical | `45,796,991` (`43.68`) | `9.882` | `14.492` | `24.374` | `3151.50` | **PASS** |
+| `exp_r3_fog_thr_010_rf` | `07:58:38Z` | `random_forest` | `all_4_imus_fog_thr_010` (`24`) | Sensitivity (`thr=0.10`) | `6,231,929` (`5.94`) | `12.041` | `9.290` | `21.331` | `1728.95` | **PASS** |
+| `exp_r3_fog_thr_050_rf` | `08:03:50Z` | `random_forest` | `all_4_imus_fog_thr_050` (`24`) | Sensitivity (`thr=0.50`) | `4,772,089` (`4.55`) | `12.585` | `14.566` | `27.151` | `1785.62` | **PASS** |
 
----
-
-### Table 2B — Strategy Metrics Summary (`metrics_summary.csv` — Exact Saved Values)
-
-| Run ID | Strategy | Cov (%) | Win P | Win R | Spec | Win F1 | PR-AUC | AUROC | AURC* | EvRec (Det/101) | ModErr / SensLoss | FA/hr (Total) | Delay (ms)* |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `stage1_dummy_all_4_imus` | `strategy_a_observed_only` | `84.80` | `0.000` | `0.000` | `1.000` | `0.000` | `0.213` | `0.500` | `0.292` | `0.000` (`0`) | `78 / 23` | `0.00` | `N/A` |
-| `stage1_dummy_all_4_imus` | `strategy_b_short_gap_interp` | `100.00` | `0.000` | `0.000` | `1.000` | `0.000` | `0.220` | `0.500` | `0.292` | `0.000` (`0`) | `101 / 0` | `0.00` | `N/A` |
-| `stage1_dummy_all_4_imus` | `strategy_d_trust_gate` | `96.52` | `0.000` | `0.000` | `1.000` | `0.000` | `0.225` | `0.500` | `0.292` | `0.000` (`0`) | `96 / 5` | `0.00` | `N/A` |
-| `stage1_logistic_regression_all_4_imus` | `strategy_a_observed_only` | `84.80` | `0.406` | `0.860` | `0.659` | `0.552` | `0.399` | `0.789` | `0.302` | `0.713` (`72`) | `6 / 23` | `218.61` | `-1933.3` |
-| `stage1_logistic_regression_all_4_imus` | `strategy_b_short_gap_interp` | `100.00` | `0.419` | `0.834` | `0.674` | `0.558` | `0.417` | `0.794` | `0.302` | `0.931` (`94`) | `7 / 0` | `248.15` | `-1700.0` |
-| `stage1_logistic_regression_all_4_imus` | `strategy_d_trust_gate` | `72.66` | `0.447` | `0.924` | `0.688` | `0.602` | `0.411` | `0.800` | `0.302` | `0.762` (`77`) | `9 / 15` | `164.12` | `-1500.0` |
-| `stage1_random_forest_all_4_imus` | `strategy_a_observed_only` | `84.80` | `0.592` | `0.659` | `0.877` | `0.624` | `0.635` | `0.874` | `0.099` | `0.663` (`67`) | `11 / 23` | `115.54` | `-1500.0` |
-| `stage1_random_forest_all_4_imus` | `strategy_b_short_gap_interp` | `100.00` | `0.594` | `0.661` | `0.873` | `0.626` | `0.645` | `0.863` | `0.099` | `0.871` (`88`) | `13 / 0` | `137.86` | `-1350.0` |
-| `stage1_random_forest_all_4_imus` | `strategy_d_trust_gate` | `78.55` | `0.709` | `0.711` | `0.919` | `0.710` | `0.687` | `0.898` | `0.099` | `0.772` (`78`) | `18 / 5` | `70.90` | `-1000.0` |
-| `stage2_hierarchical_routing_rf` | `strategy_c_hierarchical_fallback` | `100.00` | `0.570` | `0.676` | `0.856` | `0.618` | `0.660` | `0.869` | `0.117` | `0.861` (`87`) | `14 / 0` | `145.74` | `-1200.0` |
-| `stage2_hierarchical_routing_rf` | `strategy_cd_fallback_plus_trust_gate` | `82.79` | `0.673` | `0.727` | `0.901` | `0.699` | `0.702` | `0.899` | `0.117` | `0.802` (`81`) | `20 / 0` | `86.66` | `-1000.0` |
-| `stage2_ref_ankleL_gyro_rf` | `strategy_a_observed_only` | `96.93` | `0.512` | `0.768` | `0.791` | `0.614` | `0.554` | `0.829` | `0.166` | `0.891` (`90`) | `5 / 6` | `239.62` | `-950.0` |
-| `stage2_ref_ankleL_gyro_rf` | `strategy_b_short_gap_interp` | `96.94` | `0.512` | `0.768` | `0.791` | `0.614` | `0.554` | `0.829` | `0.166` | `0.891` (`90`) | `5 / 6` | `239.62` | `-950.0` |
-| `stage2_ref_ankleL_gyro_rf` | `strategy_d_trust_gate` | `78.70` | `0.570` | `0.823` | `0.839` | `0.674` | `0.579` | `0.850` | `0.166` | `0.822` (`83`) | `12 / 6` | `152.30` | `-600.0` |
-| `stage2_ablation_ankleR_rf` | `strategy_a_observed_only` | `96.45` | `0.597` | `0.795` | `0.841` | `0.682` | `0.669` | `0.876` | `0.136` | `0.901` (`91`) | `10 / 0` | `170.69` | `-1100.0` |
-| `stage2_ablation_ankleR_rf` | `strategy_b_short_gap_interp` | `97.14` | `0.597` | `0.795` | `0.842` | `0.682` | `0.669` | `0.877` | `0.136` | `0.901` (`91`) | `10 / 0` | `170.69` | `-1100.0` |
-| `stage2_ablation_ankleR_rf` | `strategy_d_trust_gate` | `76.97` | `0.671` | `0.868` | `0.882` | `0.757` | `0.705` | `0.897` | `0.136` | `0.782` (`79`) | `22 / 0` | `100.44` | `-500.0` |
-| `stage2_ablation_ankleL_rf` | `strategy_b_short_gap_interp` | `96.94` | `0.437` | `0.653` | `0.760` | `0.524` | `0.415` | `0.759` | `0.227` | `0.842` (`85`) | `10 / 6` | `213.36` | `-1200.0` |
-| `stage2_ablation_ankleL_rf` | `strategy_d_trust_gate` | `79.64` | `0.484` | `0.698` | `0.788` | `0.572` | `0.430` | `0.780` | `0.227` | `0.762` (`77`) | `18 / 6` | `137.86` | `-1000.0` |
-| `stage2_ablation_back_rf` | `strategy_b_short_gap_interp` | `92.72` | `0.452` | `0.740` | `0.745` | `0.561` | `0.493` | `0.809` | `0.191` | `0.782` (`79`) | `7 / 15` | `215.98` | `-2000.0` |
-| `stage2_ablation_back_rf` | `strategy_d_trust_gate` | `72.75` | `0.494` | `0.797` | `0.788` | `0.610` | `0.505` | `0.837` | `0.191` | `0.703` (`71`) | `12 / 18` | `139.17` | `-1200.0` |
-| `stage2_ablation_wrist_rf` | `strategy_b_short_gap_interp` | `96.88` | `0.400` | `0.757` | `0.675` | `0.524` | `0.401` | `0.758` | `0.201` | `0.822` (`83`) | `15 / 3` | `261.28` | `-1600.0` |
-| `stage2_ablation_wrist_rf` | `strategy_d_trust_gate` | `75.49` | `0.457` | `0.819` | `0.729` | `0.587` | `0.437` | `0.802` | `0.201` | `0.753` (`76`) | `19 / 6` | `173.31` | `-1300.0` |
-| `stage2_synthetic_markov_100ms` | `strategy_a_observed_only` | `0.00` | `N/A` | `N/A` | `N/A` | `N/A` | `N/A` | `N/A` | `0.130` | `0.000` (`0`) | `0 / 101` | `0.00` | `N/A` |
-| `stage2_synthetic_markov_100ms` | `strategy_b_short_gap_interp` | `98.57` | `0.568` | `0.675` | `0.855` | `0.617` | `0.640` | `0.855` | `0.123` | `0.881` (`89`) | `12 / 0` | `148.36` | `-1400.0` |
-| `stage2_synthetic_markov_100ms` | `strategy_d_trust_gate` | `65.76` | `0.676` | `0.719` | `0.906` | `0.697` | `0.706` | `0.901` | `0.123` | `0.654` (`66`) | `12 / 23` | `71.56` | `-600.0` |
-| `stage2_synthetic_markov_250ms` | `strategy_b_short_gap_interp` | `93.44` | `0.549` | `0.683` | `0.839` | `0.608` | `0.646` | `0.857` | `0.136` | `0.861` (`87`) | `12 / 2` | `171.34` | `-1100.0` |
-| `stage2_synthetic_markov_250ms` | `strategy_d_trust_gate` | `65.65` | `0.653` | `0.755` | `0.897` | `0.700` | `0.694` | `0.897` | `0.136` | `0.743` (`75`) | `11 / 15` | `84.69` | `-600.0` |
-| `stage2_synthetic_markov_500ms` | `strategy_b_short_gap_interp` | `94.15` | `0.531` | `0.667` | `0.833` | `0.592` | `0.641` | `0.849` | `0.144` | `0.861` (`87`) | `13 / 1` | `189.72` | `-1300.0` |
-| `stage2_synthetic_markov_500ms` | `strategy_d_trust_gate` | `61.96` | `0.646` | `0.697` | `0.890` | `0.670` | `0.702` | `0.891` | `0.144` | `0.733` (`74`) | `12 / 15` | `79.43` | `500.0` |
-| `stage2_synthetic_markov_1000ms` | `strategy_b_short_gap_interp` | `95.60` | `0.544` | `0.703` | `0.834` | `0.613` | `0.636` | `0.863` | `0.155` | `0.852` (`86`) | `13 / 2` | `200.88` | `-1200.0` |
-| `stage2_synthetic_markov_1000ms` | `strategy_d_trust_gate` | `58.08` | `0.658` | `0.756` | `0.892` | `0.704` | `0.676` | `0.900` | `0.155` | `0.733` (`74`) | `10 / 17` | `91.25` | `458.4` |
-| `stage2_synthetic_empirical_replay` | `strategy_a_observed_only` | `10.16` | `0.552` | `0.748` | `0.824` | `0.635` | `0.627` | `0.831` | `0.174` | `0.109` (`11`) | `0 / 90` | `23.63` | `-1683.3` |
-| `stage2_synthetic_empirical_replay` | `strategy_b_short_gap_interp` | `100.00` | `0.491` | `0.693` | `0.797` | `0.575` | `0.527` | `0.807` | `0.174` | `0.842` (`85`) | `16 / 0` | `173.97` | `-1700.0` |
-| `stage2_synthetic_empirical_replay` | `strategy_d_trust_gate` | `52.79` | `0.617` | `0.674` | `0.869` | `0.644` | `0.620` | `0.825` | `0.174` | `0.465` (`47`) | `12 / 42` | `52.52` | `-1600.0` |
-
-*\*AURC values are currently identical across strategies within a run due to the `cross_validation.py` bug; Delay values reflect `window_start_ms - gt_start_ms` rather than causal `window_end_ms`.*
-
----
-
-## 3. Required Future / Re-Run Experiments (Pending Developer Implementation)
-
-1. **`EXP-FIX-01`:** Re-run Stage 1 & Stage 2 under **unified YAML config** after fixing P0 bugs (`AURC`, `q_thr=45`, Freeze Index `NaN`, partial-axis masks).
-2. **`EXP-STRESS-ISOLATED`:** Re-run Markov (`100, 250, 500, 1000 ms`) & Empirical Replay with **clean training folds** and **held-out-excluded mask pool**, evaluating Strategies A, B, D, **C, and C+D**.
-3. **`EXP-EVENT-HYSTERESIS`:** Evaluate temporal persistence (`min_consecutive_fog_windows=2, 3`) and causal latency (`window_end_ms`) to test whether `FA/hr` can be lowered cleanly.
-4. **`EXP-CALIBRATION`:** Evaluate raw vs. Platt-calibrated Brier Score and Expected Calibration Error (ECE).
-5. **`EXP-EDGE-FAST`:** Benchmark NumPy-only single-window inference + feature extraction latency, plus native-`NaN` `HistGradientBoostingClassifier` and pruned RF (`< 10 ms` check).
-6. **`EXP-SENSITIVITY`:** Run `fog_fraction_threshold` sensitivity (`0.10`, `0.25`, `0.50`) and event-matching overlap sensitivity (`0.1`, `0.3`, `0.5`).
+*See `results/post_audit_all_metrics.csv` and `docs/POST_AUDIT_VERIFICATION_REPORT.md` Section 3 for the complete `54`-row strategy metrics breakdown.*
