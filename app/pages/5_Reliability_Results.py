@@ -65,6 +65,7 @@ st.dataframe(summary_df[[c for c in disp_cols if c in summary_df.columns]], use_
 # Risk-Coverage Curve across strategies in this run (using fold-calibrated median threshold)
 thr_path = run_dir / "fold_thresholds.csv"
 med_thr = 0.5
+ft_df = pd.DataFrame()
 if thr_path.exists():
     ft_df = pd.read_csv(thr_path)
     if "decision_threshold" in ft_df.columns and not ft_df.empty:
@@ -208,14 +209,62 @@ if df_raw is not None:
     trial_preds = sub_df_ws[sub_df_ws["taskID"] == task_r].sort_values("window_start_ms")
     unit_scale = 1000.0 if cfg["dataset"].get("timestamp_unit", "seconds") == "seconds" else 1.0
 
+    # Track 2 parity: display tier_quality_score for hierarchical routing and the subject's fold-tuned threshold
+    replay_preds = trial_preds.copy()
+    is_hierarchical_strat = strat_pick.startswith("strategy_c")
+    uses_tier_quality = (
+        is_hierarchical_strat
+        and "tier_quality_score" in replay_preds.columns
+        and replay_preds["tier_quality_score"].notna().any()
+    )
+    if uses_tier_quality:
+        replay_preds["sensor_quality_score"] = replay_preds["tier_quality_score"]
+
+    fold_q_thr: float | None = None
+    if "quality_threshold" in replay_preds.columns and replay_preds["quality_threshold"].notna().any():
+        fold_q_thr = float(replay_preds["quality_threshold"].dropna().iloc[0])
+    elif not ft_df.empty and {"held_out_subject", "quality_abstention_threshold"}.issubset(ft_df.columns):
+        sub_ft = ft_df[ft_df["held_out_subject"] == subj_r]
+        if not sub_ft.empty and pd.notna(sub_ft["quality_abstention_threshold"].iloc[0]):
+            fold_q_thr = float(sub_ft["quality_abstention_threshold"].iloc[0])
+    if fold_q_thr is None:
+        fold_q_thr = float(cfg["quality"].get("abstention_threshold") or 55.0)
+
+    is_quality_gated = strat_pick in {"strategy_d_trust_gate", "strategy_cd_fallback_plus_trust_gate"}
     fig_replay = plot_three_track_episode_replay(
         df_trial=trial_raw,
-        trial_preds=trial_preds,
+        trial_preds=replay_preds,
         channel=channel_r,
         unit_scale_to_ms=unit_scale,
+        quality_threshold=fold_q_thr,
         title=f"Episode Replay — Subject {subj_r} | Session {sess_r} | Task {task_r} ({strat_pick})",
     )
+    if uses_tier_quality:
+        fig_replay.update_traces(name="Tier Quality Score", selector={"name": "Quality Score"})
+    gate_label = (
+        f"Fold Quality Gate ({fold_q_thr:.0f})"
+        if is_quality_gated
+        else f"Fold Quality Ref ({fold_q_thr:.0f}, un-gated in {strat_pick})"
+    )
+    fig_replay.for_each_annotation(
+        lambda a: (
+            a.update(text="Track 2: Active Tier Quality Score (0–100) & Available IMUs")
+            if (uses_tier_quality and a.text == "Track 2: Window Sensor Quality Score (0–100) & Available IMUs")
+            else (a.update(text=gate_label) if a.text.startswith("Quality Gate (") else a)
+        )
+    )
     st.plotly_chart(fig_replay, use_container_width=True)
+    quality_basis = (
+        "`tier_quality_score` (routed IMU subset quality)"
+        if uses_tier_quality
+        else "`sensor_quality_score` (global window quality)"
+    )
+    gate_note = (
+        f"active fold-tuned quality gate = `{fold_q_thr:.1f}`"
+        if is_quality_gated
+        else f"reference fold-tuned Trust Gate threshold = `{fold_q_thr:.1f}` (not applied as a score cutoff in `{strat_pick}`)"
+    )
+    st.caption(f"Track 2 displays {quality_basis} for Subject `{subj_r}` with {gate_note}.")
 
 if "fallback_tier_used" in win_preds.columns:
     st.markdown("### 5. Hierarchical Sensor-Subset Fallback Routing Usage")

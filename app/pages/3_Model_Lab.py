@@ -32,7 +32,10 @@ if df_raw is None:
     st.stop()
 
 c1, c2, c3 = st.columns(3)
-model_name = c1.selectbox("Baseline Model", ["random_forest", "logistic_regression", "dummy"])
+model_options = ["random_forest", "hist_gb", "logistic_regression", "dummy"]
+default_model = str(cfg["model"].get("name", "random_forest")).lower().strip()
+default_model_idx = model_options.index(default_model) if default_model in model_options else 0
+model_name = c1.selectbox("Baseline Model", model_options, index=default_model_idx)
 sensor_configs = ["hierarchical_4_imu_tiers", *list(cfg["sensor_configurations"].keys())]
 sensor_cfg_name = c2.selectbox("Sensor Configuration / Routing", sensor_configs)
 fog_frac = c3.select_slider(
@@ -65,6 +68,7 @@ if st.button("Run 22-Subject LOSO Evaluation", type="primary"):
         min_episode_seconds=float(cfg["event_evaluation"]["min_episode_seconds"]),
         max_uncertain_bridge_ms=float(cfg["event_evaluation"]["max_uncertain_bridge_ms"]),
         overlap_threshold=float(cfg["event_evaluation"]["overlap_threshold"]),
+        min_consecutive_fog_windows=int(cfg["event_evaluation"].get("min_consecutive_fog_windows", 1)),
     )
     mcfg = ModelConfig(
         name=model_name,
@@ -73,6 +77,9 @@ if st.button("Run 22-Subject LOSO Evaluation", type="primary"):
         max_depth=cfg["model"].get("max_depth"),
         min_samples_leaf=int(cfg["model"].get("min_samples_leaf", 2)),
         class_weight=cfg["model"].get("class_weight"),
+        calibration_method=str(cfg["model"].get("calibration_method", "sigmoid")),
+        inner_cv_splits=int(cfg["model"].get("inner_cv_splits", 5)),
+        n_jobs=int(cfg["model"].get("n_jobs", -1)),
     )
 
     prog = st.progress(0.0, text="Preparing windows and features...")
@@ -82,7 +89,7 @@ if st.button("Run 22-Subject LOSO Evaluation", type="primary"):
 
     if sensor_cfg_name == "hierarchical_4_imu_tiers":
         qcfg = QualityConfig(
-            minimum_usable_channels=3,
+            minimum_usable_channels=int(cfg["quality"]["minimum_usable_channels"]),
             short_gap_limit_ms=float(short_gap_ms),
         )
         exp = run_hierarchical_routing_loso(
