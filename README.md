@@ -149,6 +149,7 @@ python scripts/generate_research_summary.py
 - **1-Page Supervisor Brief:** [supervisor_one_pager.md](docs/supervisor_one_pager.md)
 - **Data Audit & Limitations:** [data_audit_report.md](docs/data_audit_report.md) · [limitations.md](docs/limitations.md)
 - **UI Acceptance Plan & Packaging Audit:** [FINAL_UI_ACCEPTANCE_TEST_PLAN.md](docs/FINAL_UI_ACCEPTANCE_TEST_PLAN.md)
+- **Release Freeze & History:** [CHANGELOG.md](CHANGELOG.md) · [Release Notes (v1.0.0)](docs/RELEASE_NOTES_v1.0.0.md)
 
 ---
 

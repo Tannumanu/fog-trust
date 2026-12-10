@@ -4,8 +4,9 @@ message: "If you use this research software, please cite this repository and the
 type: software
 authors:
   - name: "Tannusri"
-version: 0.1.0
-date-released: 2026-12-08
+version: 1.0.0
+date-released: 2026-12-10
+repository-code: "https://github.com/Tannumanu/fog-trust"
 license: MIT
 keywords:
   - freezing-of-gait
