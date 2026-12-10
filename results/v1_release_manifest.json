@@ -1,0 +1,826 @@
+{
+  "release_version": "1.0.0",
+  "baseline_git_reference": "540e5a4",
+  "dataset_sensor_csv_sha256": "888875133fef386affddd0a5864f122d527d8d7bc588a69905cc0871bef53477",
+  "dataset_sensor_csv_md5": "952a37ab147da35e6d4e7a1e9bac44cb",
+  "run_count": 19,
+  "frozen_run_ids": [
+    "exp_r3_fog_thr_010_rf",
+    "exp_r3_fog_thr_050_rf",
+    "stage1_dummy_all_4_imus",
+    "stage1_hist_gb_all_4_imus",
+    "stage1_logistic_regression_all_4_imus",
+    "stage1_random_forest_all_4_imus",
+    "stage2_ablation_ankleL_rf",
+    "stage2_ablation_ankleR_rf",
+    "stage2_ablation_back_rf",
+    "stage2_ablation_wrist_rf",
+    "stage2_hierarchical_routing_rf",
+    "stage2_hierarchical_synthetic_empirical_replay",
+    "stage2_hierarchical_synthetic_markov_500ms",
+    "stage2_ref_ankleL_gyro_rf",
+    "stage2_synthetic_empirical_replay",
+    "stage2_synthetic_markov_1000ms",
+    "stage2_synthetic_markov_100ms",
+    "stage2_synthetic_markov_250ms",
+    "stage2_synthetic_markov_500ms"
+  ],
+  "archive": {
+    "filename": "fog-trust-v1.0-results-runs.zip",
+    "bytes": 24310379,
+    "sha256": "9c1c36cc11395d3de15cfb2b2121e05885399107d210571266f443dc430b3cdb",
+    "packaged_file_count": 153
+  },
+  "files": {
+    "results/data_audit.json": {
+      "bytes": 24248,
+      "sha256": "18f4abf1d1d9cceeff82ead5c08ee843a1d8dfb149161cfcad43d00509051a17",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/exp_r3_event_activity_clinical_analysis.json": {
+      "bytes": 11583,
+      "sha256": "ca9feef3e564d104b852b82736ce3e650152a0554d330b15e8f0f0aa3c3215ed",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/exp_r3_fog_threshold_sensitivity.csv": {
+      "bytes": 4838,
+      "sha256": "fdb1f0425487dc2f7f673e852c6088d6ca705555308dd7eff6e5b7cac327b552",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/permutation_importance_all_4_imus.csv": {
+      "bytes": 1080,
+      "sha256": "41563b8469570dad9815931f38b7804e9038ec68e77f17f14d6455cfbc3ac095",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/post_audit_all_metrics.csv": {
+      "bytes": 23133,
+      "sha256": "99c1caf4b785569366a15eb90b841da0c55c6376e837a716b2b6522905c200f0",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/exp_r3_fog_thr_010_rf/event_predictions.csv": {
+      "bytes": 75748,
+      "sha256": "c6baaf655ebe0cfff15db990aceeb10ae665dd968494fa766cbbf75881093cb8",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/exp_r3_fog_thr_010_rf/fold_metrics.csv": {
+      "bytes": 14804,
+      "sha256": "cfe33080a7717d50b1ff3c65598724d7922c6f3e5cdc2fc077e6b340ded5e948",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/exp_r3_fog_thr_010_rf/fold_thresholds.csv": {
+      "bytes": 1000,
+      "sha256": "8a46d1e5871850fdd53ca3aead736bd871e8cbef06bc77cd559a261e39305074",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/exp_r3_fog_thr_010_rf/gt_event_attribution.csv": {
+      "bytes": 41746,
+      "sha256": "da688251cf82246b33863168cb4e8dc243baa0f6ca0eb72a89e2b58ec26a3974",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/exp_r3_fog_thr_010_rf/metrics_summary.csv": {
+      "bytes": 2298,
+      "sha256": "19399a7477cd34aee782c22bf73b7ed62fe86cc2b0a81e47c3060f57fc98fbd5",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/exp_r3_fog_thr_010_rf/research_report.html": {
+      "bytes": 11538,
+      "sha256": "7a5a3b030fa3920d6e0da273e0cc958b92b320acb19ae2b23360cdba83b9a253",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/exp_r3_fog_thr_010_rf/run_metadata.json": {
+      "bytes": 15374,
+      "sha256": "28b2619022b0c92479cbbf8866f21fa1f5eddbbec9b2c5209e327068056a277c",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/exp_r3_fog_thr_010_rf/window_predictions.csv": {
+      "bytes": 9654037,
+      "sha256": "ff303e5988fe21cb3c1a73cba7508a0426da859ee817ce0d3b211ac1b12be230",
+      "tier": "release_archive_heavy"
+    },
+    "results/runs/exp_r3_fog_thr_050_rf/event_predictions.csv": {
+      "bytes": 73756,
+      "sha256": "7a62bce8bc08a828d5e755b82b85ca120718ff10339d305054a3abcb43d455ea",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/exp_r3_fog_thr_050_rf/fold_metrics.csv": {
+      "bytes": 14933,
+      "sha256": "d01ff673c48c50ec971f8a9346b6e7f0f9b38126ce13f57ded7486fdf7abd734",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/exp_r3_fog_thr_050_rf/fold_thresholds.csv": {
+      "bytes": 996,
+      "sha256": "a595a189136618b482176ef9db952add030d5e3e04311403f7c95b63fa4bec2c",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/exp_r3_fog_thr_050_rf/gt_event_attribution.csv": {
+      "bytes": 41776,
+      "sha256": "a73c88e305e2c1c9abd7da92709e9cd9a4aaaebd150030735ab2ca5bf0d1c536",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/exp_r3_fog_thr_050_rf/metrics_summary.csv": {
+      "bytes": 2307,
+      "sha256": "b0b277317f95d426ff4cf14de09b2bce79f65d768e1a8543bec0a4bace43b373",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/exp_r3_fog_thr_050_rf/research_report.html": {
+      "bytes": 11538,
+      "sha256": "f93ac72e4df7a1c7d146ec4f3d2e883af54b15aacece3d7f30c846cb8f332987",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/exp_r3_fog_thr_050_rf/run_metadata.json": {
+      "bytes": 15375,
+      "sha256": "fb4d96fbab8b3a3ceef39676b51b548def8c6c17183f62c1babcac577d9d97a4",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/exp_r3_fog_thr_050_rf/window_predictions.csv": {
+      "bytes": 9667970,
+      "sha256": "b89b1d62d4402960f00089382990659f6a12433bb15728f9eb4ae997cb1bcfec",
+      "tier": "release_archive_heavy"
+    },
+    "results/runs/stage1_dummy_all_4_imus/event_predictions.csv": {
+      "bytes": 2,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_dummy_all_4_imus/fold_metrics.csv": {
+      "bytes": 13512,
+      "sha256": "b78d9854d0ec36f3c2f42e0d10216a1a9bd6a5068b07cc6802d236be90788392",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_dummy_all_4_imus/fold_thresholds.csv": {
+      "bytes": 950,
+      "sha256": "de07da63bfc12f524b271f6aa012aa54f56ddc50fc495e088c500f3a2d8a735e",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_dummy_all_4_imus/gt_event_attribution.csv": {
+      "bytes": 43266,
+      "sha256": "7ac25c601f2d62b1bd7b723a48772f1fac6500997fb3dc4d4daa280b57671c82",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_dummy_all_4_imus/metrics_summary.csv": {
+      "bytes": 2047,
+      "sha256": "39377233c8809799a08d44a5ebee935a3c3de4593ceb4bcedccc33a898612c49",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_dummy_all_4_imus/research_report.html": {
+      "bytes": 11513,
+      "sha256": "d59ba6c96489d87e2a14d7d744b0c53a25ac2cb58e0576cff888e2b2fc027b09",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_dummy_all_4_imus/run_metadata.json": {
+      "bytes": 14638,
+      "sha256": "eb5484333b42b286de3686ea9df6735031c93b2ad4de19d841aedc94c1f41410",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_dummy_all_4_imus/window_predictions.csv": {
+      "bytes": 7511772,
+      "sha256": "a554d9671bf34bb00dda1ed6b6fdf15ccb66597e062c02de13381ba8b6ee2d99",
+      "tier": "release_archive_heavy"
+    },
+    "results/runs/stage1_hist_gb_all_4_imus/event_predictions.csv": {
+      "bytes": 98592,
+      "sha256": "e0cf096f3750af2b23693531c1414dd3d105878f4187c1133db59ce3be93df7e",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_hist_gb_all_4_imus/fold_metrics.csv": {
+      "bytes": 15116,
+      "sha256": "40f1ec0afb4124ddf47725ae3e3dcd017d7303c46caf90bfce1454e6e21f7b80",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_hist_gb_all_4_imus/fold_thresholds.csv": {
+      "bytes": 999,
+      "sha256": "1125aab56b097a3e6e2c67baeacab8ac364cd9638bb109054b013d654a20c572",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_hist_gb_all_4_imus/gt_event_attribution.csv": {
+      "bytes": 42805,
+      "sha256": "6195e76a59aa0f19844b1af7e52d4c9b7279d3b79667fc14d0d368f6f7b096da",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_hist_gb_all_4_imus/metrics_summary.csv": {
+      "bytes": 2248,
+      "sha256": "65d63d048f9a1ac1ddfe4c17d0fde78bc805ae4153075019a1a58a172a33f0ad",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_hist_gb_all_4_imus/research_report.html": {
+      "bytes": 11525,
+      "sha256": "c498e2b1173d6549b5a02db09ac853ba998352479f40545bbb97512cc33e7043",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_hist_gb_all_4_imus/run_metadata.json": {
+      "bytes": 15349,
+      "sha256": "0ca1a3302ce47f00ed3c3c4631c12d1e369607f5f5d130471e12f12a199b4ee3",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_hist_gb_all_4_imus/window_predictions.csv": {
+      "bytes": 9207542,
+      "sha256": "ed94ae1e5c0a980c972e404dc2db7c9644a3782fca6f0579d1e999569008f72c",
+      "tier": "release_archive_heavy"
+    },
+    "results/runs/stage1_logistic_regression_all_4_imus/event_predictions.csv": {
+      "bytes": 115349,
+      "sha256": "8b8e97ed23d52dcd229aab5783311635945e2a7b5229dca9a9b77c9fd8425a28",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_logistic_regression_all_4_imus/fold_metrics.csv": {
+      "bytes": 15999,
+      "sha256": "41ca1a5c9466676be368f79655cdcb83319c62074db99952684f947870c9ca5e",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_logistic_regression_all_4_imus/fold_thresholds.csv": {
+      "bytes": 980,
+      "sha256": "76af9ce7406f9ca7372ffb9508964c896ef3ed1367e70b7bf0a21df4afc22dce",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_logistic_regression_all_4_imus/gt_event_attribution.csv": {
+      "bytes": 46470,
+      "sha256": "b81c784038fe4e103b9c1112683cf39cfd875995dbffce3a29ccccdcafcd603f",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_logistic_regression_all_4_imus/metrics_summary.csv": {
+      "bytes": 2321,
+      "sha256": "5f129b5e1e3aad344c604c90c9ee0d83aaa5b87819c3d1c3e45525747eee5253",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_logistic_regression_all_4_imus/research_report.html": {
+      "bytes": 11563,
+      "sha256": "be2564eece831129e8e804ab68dffe5bc1697a5a8fb537fa4109cc18d51b770c",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_logistic_regression_all_4_imus/run_metadata.json": {
+      "bytes": 15394,
+      "sha256": "60e2d93574ccca110a339682514701fbe4d32d83ea83486ad3c8d11df075675e",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_logistic_regression_all_4_imus/window_predictions.csv": {
+      "bytes": 9977047,
+      "sha256": "fdcd2891b2576da88de405f2e81504291d98998d3eb693ca7b9814ed7dd2c070",
+      "tier": "release_archive_heavy"
+    },
+    "results/runs/stage1_random_forest_all_4_imus/event_predictions.csv": {
+      "bytes": 82142,
+      "sha256": "557c1581f6c3a6e3ffa8471d0042520780e4802d49209694101a37144a934a3c",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_random_forest_all_4_imus/fold_metrics.csv": {
+      "bytes": 15427,
+      "sha256": "4e87c8da32c541031badfea23969cdcf6792d023a65aaab3b9e2a4b684ae3989",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_random_forest_all_4_imus/fold_thresholds.csv": {
+      "bytes": 996,
+      "sha256": "47d7e178f3c0073b43128b52df785e62b3b42fcb8b4f50414e0b795928c7e3d3",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_random_forest_all_4_imus/gt_event_attribution.csv": {
+      "bytes": 44785,
+      "sha256": "5e0c32851d138c165cdb6c9d85373bf8bffca98613527383f4abcb6ff76a48a4",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_random_forest_all_4_imus/metrics_summary.csv": {
+      "bytes": 2297,
+      "sha256": "1606e9d2b301029336e29310434857fa2c1383731ea5441af7c8f8ed9f19863d",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_random_forest_all_4_imus/permutation_importance.csv": {
+      "bytes": 1080,
+      "sha256": "41563b8469570dad9815931f38b7804e9038ec68e77f17f14d6455cfbc3ac095",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_random_forest_all_4_imus/research_report.html": {
+      "bytes": 11546,
+      "sha256": "04c973e64c0f9adbb537b2d6768cdbe7b96bda254dabdc0806d977dc22c80f37",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_random_forest_all_4_imus/run_metadata.json": {
+      "bytes": 15374,
+      "sha256": "7c1daaf5cce88f010da25075c5196250c268670a783f4423d884e5f48884a73d",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage1_random_forest_all_4_imus/window_predictions.csv": {
+      "bytes": 9581829,
+      "sha256": "52e3a4b06da99757467152cb63baa39a96e88ae2e5c6f6588ad36c658b6efc72",
+      "tier": "release_archive_heavy"
+    },
+    "results/runs/stage2_ablation_ankleL_rf/event_predictions.csv": {
+      "bytes": 119495,
+      "sha256": "c50640702fcba43cc4a8ca4883b2b36d6996da2c665bae1915d130b424d0af06",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_ankleL_rf/fold_metrics.csv": {
+      "bytes": 15222,
+      "sha256": "469b574a0ccc0d91f864f79e3ba1bad03222b593251eb6d75c6126e310c58cc6",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_ankleL_rf/fold_thresholds.csv": {
+      "bytes": 1012,
+      "sha256": "3ad89fbf388bccb9c894b41505662910ec9f8580d8b3b6d55f52adedf9b01e2c",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_ankleL_rf/gt_event_attribution.csv": {
+      "bytes": 42822,
+      "sha256": "a360ccc310471740e0b9909a7b8d89642b86771be81492d09ee90c09695e87dd",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_ankleL_rf/metrics_summary.csv": {
+      "bytes": 2281,
+      "sha256": "2ccfad53fa956f3c72f21689fea58e099dec1607b24595d0c7161ac9cea788af",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_ankleL_rf/research_report.html": {
+      "bytes": 11531,
+      "sha256": "ea4d94deafbda494dbc3103b5053befa1985df834682a768da4d43d6c8f70481",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_ankleL_rf/run_metadata.json": {
+      "bytes": 15007,
+      "sha256": "a276a598e811c0be53d389c423ecffcce32fd48521dc4793ddee66a62071a530",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_ankleL_rf/window_predictions.csv": {
+      "bytes": 9338697,
+      "sha256": "00d372bbd4208e70ba52d731b90ad6b38c4fa1cc352c44aae4199b559dc80771",
+      "tier": "release_archive_heavy"
+    },
+    "results/runs/stage2_ablation_ankleR_rf/event_predictions.csv": {
+      "bytes": 99516,
+      "sha256": "0df1a0f17eaacb100154e5fce898f7aa64a140d0608c8165834b8bff93d686ea",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_ankleR_rf/fold_metrics.csv": {
+      "bytes": 15187,
+      "sha256": "0d2a7bb31a8f0b6cb57de6c3d0dfc7d23aeb1042de3c0d574034bcf7e27e80ac",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_ankleR_rf/fold_thresholds.csv": {
+      "bytes": 1004,
+      "sha256": "95cb46dda36597be66396a68eb3ce45f5206f40a455e609bb0cea14a6a942c37",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_ankleR_rf/gt_event_attribution.csv": {
+      "bytes": 42783,
+      "sha256": "0899fdf375c9b2ce6473cdf40cf02bba323cab69cac433322298bda68c2ebe08",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_ankleR_rf/metrics_summary.csv": {
+      "bytes": 2287,
+      "sha256": "b72df8e12f3403133e09e5c58a325f0cdbfc5d9048fe398062df1120113026bc",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_ankleR_rf/research_report.html": {
+      "bytes": 11535,
+      "sha256": "18ad808b8211ce8d253a1e9ae872481d1ba792746533dc18951d8f7f3828c1a5",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_ankleR_rf/run_metadata.json": {
+      "bytes": 15004,
+      "sha256": "7aeed5abd096802a5b3ad0be60db7a466ecf2d9329a50b848b12c6d8ae5a7369",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_ankleR_rf/window_predictions.csv": {
+      "bytes": 9361027,
+      "sha256": "e6e8eb836bcdc37d6397ed1c1a3df0e1862e9ebe2032dfad88fb8e0939c38354",
+      "tier": "release_archive_heavy"
+    },
+    "results/runs/stage2_ablation_back_rf/event_predictions.csv": {
+      "bytes": 99022,
+      "sha256": "29eb2e673127bf06f77562f6977348d633319de2dd9896a9c032f07efcf3db03",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_back_rf/fold_metrics.csv": {
+      "bytes": 14961,
+      "sha256": "7959ccebfaa26d59490d2d294474780cd9a1e10c308283cd7a5c73775f010d87",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_back_rf/fold_thresholds.csv": {
+      "bytes": 1007,
+      "sha256": "42920ae96966bb1427127d40825f5aa264cf051357150cb1b13217c900bfdc85",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_back_rf/gt_event_attribution.csv": {
+      "bytes": 42481,
+      "sha256": "d046a9d0832420e9c37baf455e78d0fea1e8112611cf58393968c68cbc7e7e53",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_back_rf/metrics_summary.csv": {
+      "bytes": 2284,
+      "sha256": "0ea3e8dbdd60a969d9dc9258d154559f424d97885c6dcc3a99c49284930cc861",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_back_rf/research_report.html": {
+      "bytes": 11532,
+      "sha256": "79670334f1d67b99b876b037cb8dea0bfbf228d698f3821ea69fa5613d022e0a",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_back_rf/run_metadata.json": {
+      "bytes": 15008,
+      "sha256": "06d12c814f07ad5c656a0da1a51eafdee5ec25391e9b83b896c090f0cbbe2782",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_back_rf/window_predictions.csv": {
+      "bytes": 9240013,
+      "sha256": "6ba32b9b3e4be0fcd9f00d423c2baf25670ef9b44ae2ca03c8da27a6255b5796",
+      "tier": "release_archive_heavy"
+    },
+    "results/runs/stage2_ablation_wrist_rf/event_predictions.csv": {
+      "bytes": 102381,
+      "sha256": "b61a68a5deaebb60d76397a5e686ebdc030afd2ca22bb32cca602ca0973334a5",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_wrist_rf/fold_metrics.csv": {
+      "bytes": 15132,
+      "sha256": "e94164d8ba8d1d01adffaafd851357798ec9c03f17b8bdcb302d7c8581918d9e",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_wrist_rf/fold_thresholds.csv": {
+      "bytes": 997,
+      "sha256": "8c1822e134b4d03527964e88b626f99551f581e52df23d0c4dc5d6ab55d0f5bf",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_wrist_rf/gt_event_attribution.csv": {
+      "bytes": 42559,
+      "sha256": "c91787e7cc691233ec754ff175da690f59dd32e04c9c088d70c6e397ea3d5990",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_wrist_rf/metrics_summary.csv": {
+      "bytes": 2281,
+      "sha256": "961e6059deac4ca12e7ab9d9ba263848586b14077ae0eab148ac902330eaaafa",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_wrist_rf/research_report.html": {
+      "bytes": 11530,
+      "sha256": "9f023460022d2b70849c6727c56f466579fb4e216c1d9428ed8e2f4de952b9ce",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_wrist_rf/run_metadata.json": {
+      "bytes": 14995,
+      "sha256": "f563d63533ae7e169d0356e514d9ff79ff7e79cc0d910f3357735465fd3a271e",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ablation_wrist_rf/window_predictions.csv": {
+      "bytes": 9257117,
+      "sha256": "d32f133d174d1d34b353957406090d2acaefdff20507d255d3cac0a2f7773896",
+      "tier": "release_archive_heavy"
+    },
+    "results/runs/stage2_hierarchical_routing_rf/event_predictions.csv": {
+      "bytes": 72351,
+      "sha256": "082d3f8e87deae57bc624b8bc1fc8f00bb4490910852169499a06bca4b1075ec",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_routing_rf/fold_metrics.csv": {
+      "bytes": 10925,
+      "sha256": "3a79a1b01e0cafb5a5628485c83cda89d5de42281eb4253f1aa6a9eb74e7fb15",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_routing_rf/fold_thresholds.csv": {
+      "bytes": 1795,
+      "sha256": "dc0f1cbf0104df927b8d4a7091e63848d8d3f193771ac68e55bd2fd9037f32a8",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_routing_rf/gt_event_attribution.csv": {
+      "bytes": 31653,
+      "sha256": "76bb73180f6a76752a7711b15e0532203087db3bb24b8fadadc3360dd0005eb4",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_routing_rf/metrics_summary.csv": {
+      "bytes": 1931,
+      "sha256": "88b49c0e8258588f56dd85906bb2d9dcef7ba2292703c4f06af5acd74a00bf41",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_routing_rf/research_report.html": {
+      "bytes": 10781,
+      "sha256": "a183f4f18a276d6655dd08bc8a0364475204d2945e877ec80179c3d353443338",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_routing_rf/run_metadata.json": {
+      "bytes": 14006,
+      "sha256": "2d997406d6f862541bd8932de463489e5423b4ffa2a39cf30ab8682f894ac84f",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_routing_rf/window_predictions.csv": {
+      "bytes": 7264042,
+      "sha256": "e3c15ae7c444d96b61190f72820d9b7c67cb3b41a5e74613f4ff1152192f8650",
+      "tier": "release_archive_heavy"
+    },
+    "results/runs/stage2_hierarchical_synthetic_empirical_replay/event_predictions.csv": {
+      "bytes": 84225,
+      "sha256": "9511f0b56657ab290fb77a79be75698ea6156f514cf6af1799bfb618a16d10c6",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_synthetic_empirical_replay/fold_metrics.csv": {
+      "bytes": 11652,
+      "sha256": "fef6fa45f78f15b6fd2a392bbf70c1185bf851c8ad302220a350713a305c96c3",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_synthetic_empirical_replay/fold_thresholds.csv": {
+      "bytes": 2696,
+      "sha256": "db5e00265436dee5701cd748e6598f913de2a0753a5b3265c7fe7080b3ae50c1",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_synthetic_empirical_replay/gt_event_attribution.csv": {
+      "bytes": 34879,
+      "sha256": "cac6a8988541aff77144b60b3d0c48013d64137e1b87fa9b67c1084f386d8f0f",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_synthetic_empirical_replay/metrics_summary.csv": {
+      "bytes": 1969,
+      "sha256": "1e0af61b8ece8b4f7e49e597f5e88a81d20662785ad2c7eebac3953c42dd42be",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_synthetic_empirical_replay/research_report.html": {
+      "bytes": 10811,
+      "sha256": "06c9ff515b44b204cdf71e8a6ef2574133d65e7b444704bd0402ace7386a6f7b",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_synthetic_empirical_replay/run_metadata.json": {
+      "bytes": 14460,
+      "sha256": "95e0539b485f08f755d909db20b2390b042332a2acf289c8ca67dd8885d1f50b",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_synthetic_empirical_replay/window_predictions.csv": {
+      "bytes": 7763029,
+      "sha256": "f09a52fe58a9ff3cf2051be92555e0ee41375054d07269c0a2b9a2d4f1932f15",
+      "tier": "release_archive_heavy"
+    },
+    "results/runs/stage2_hierarchical_synthetic_markov_500ms/event_predictions.csv": {
+      "bytes": 125459,
+      "sha256": "1bea70ac4e8ea830aae908181a3317ada8dcf53e4c427d9f34a36f76b12d8c08",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_synthetic_markov_500ms/fold_metrics.csv": {
+      "bytes": 11529,
+      "sha256": "6afd3de82d097fe7e357c6d33ba0b271aa845c1be923074e3ba3fc3db8692544",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_synthetic_markov_500ms/fold_thresholds.csv": {
+      "bytes": 4307,
+      "sha256": "a1b2553c7f8d5c80b01a4cf6a60dc08a18a88e528923d4a338e63c8642e90442",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_synthetic_markov_500ms/gt_event_attribution.csv": {
+      "bytes": 34239,
+      "sha256": "6bb7115eb86777a0d136ee771212d9cca5a87896ff3ad35c056eebcf977b5af2",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_synthetic_markov_500ms/metrics_summary.csv": {
+      "bytes": 1960,
+      "sha256": "6f02f594be20a68aba0513c84296fcb70b6abc0dd62cb473b096c02ae63cf811",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_synthetic_markov_500ms/research_report.html": {
+      "bytes": 10802,
+      "sha256": "da3bf5c4192201f3b486f7d0274785d65f5f99a0c8d19a09b0149b9987b12873",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_synthetic_markov_500ms/run_metadata.json": {
+      "bytes": 14498,
+      "sha256": "46a8a7693a0873c6528369101f6c4b139e6e4f02ce161f8c1e654eb5de2a7d1c",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_hierarchical_synthetic_markov_500ms/window_predictions.csv": {
+      "bytes": 7755084,
+      "sha256": "014f2f3621bb9b4cbe7c6b36207146ea9c44f5b249d0df796a57ad7dba6aa6a7",
+      "tier": "release_archive_heavy"
+    },
+    "results/runs/stage2_ref_ankleL_gyro_rf/event_predictions.csv": {
+      "bytes": 120686,
+      "sha256": "7e9bdbaf5762b7538d6e0a708f53a98ebda07684326101fb94e513ec89f9b2b0",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ref_ankleL_gyro_rf/fold_metrics.csv": {
+      "bytes": 15188,
+      "sha256": "73174c17962886e9fc9efe080cb2673213887e8e5aa54d951ab3dd6ab39ccb26",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ref_ankleL_gyro_rf/fold_thresholds.csv": {
+      "bytes": 992,
+      "sha256": "6773ff453dbad8f1e0578da23509d53e5ba298ef0e1c73f741a783ff8cb8c024",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ref_ankleL_gyro_rf/gt_event_attribution.csv": {
+      "bytes": 42931,
+      "sha256": "fb2dd4080c9a287b17e11e3ffd5ff8ef97db2ea0ba3f7f80c87dca08f72ec9d4",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ref_ankleL_gyro_rf/metrics_summary.csv": {
+      "bytes": 2326,
+      "sha256": "0b106569ba3d47a0ce843eed135ae8dbc786ac3ff5b344cae3189537fb982e87",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ref_ankleL_gyro_rf/research_report.html": {
+      "bytes": 11542,
+      "sha256": "50b691615569b9e02bdb2e68cebbc473ad8a8d2b3789579161d8885086b86170",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ref_ankleL_gyro_rf/run_metadata.json": {
+      "bytes": 14961,
+      "sha256": "10f342f4b621d1051ec05e8bcda3c64e45f6e1ea5d9ba211c13c78c58a358e32",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_ref_ankleL_gyro_rf/window_predictions.csv": {
+      "bytes": 9602070,
+      "sha256": "af0084463172bede9db99b0c635d5ba1d599f32e07e4797e3a6123ed4cff7fb9",
+      "tier": "release_archive_heavy"
+    },
+    "results/runs/stage2_synthetic_empirical_replay/event_predictions.csv": {
+      "bytes": 51763,
+      "sha256": "e04922816628daa9a625e3740215458e5ae648e7a4b9ce0983f029db9f5261fd",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_empirical_replay/fold_metrics.csv": {
+      "bytes": 15276,
+      "sha256": "b39a1c7ade5cb1535be9ee2bc5cf349b1e2609595c5971ff2fd5d6d676f710fa",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_empirical_replay/fold_thresholds.csv": {
+      "bytes": 1001,
+      "sha256": "b2ea3952990cde8580e367226d795061a1f012a262047dc8e8ad9c8574d284f2",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_empirical_replay/gt_event_attribution.csv": {
+      "bytes": 46115,
+      "sha256": "50062aea1c863e2365a3d71ac632a13d4e80ce41671d14f4b8fe643cc6f22cca",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_empirical_replay/metrics_summary.csv": {
+      "bytes": 2346,
+      "sha256": "c2112e8e9078ca4d4ee937a00f8a28b8770c1ff0ef82f1b393167bbcc028109c",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_empirical_replay/research_report.html": {
+      "bytes": 11566,
+      "sha256": "5d80a9a74b92744c05508325cedc39fe471563934f144f708b889a6cfccd331f",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_empirical_replay/run_metadata.json": {
+      "bytes": 15751,
+      "sha256": "34d609ece5714327d0ce799bf8cf32499ade4ddeb7aead1b57e3acd106f8b540",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_empirical_replay/window_predictions.csv": {
+      "bytes": 10529399,
+      "sha256": "6e63dfad803f90937f70e81cc05e38fd56c1d5c304c0f3e3c0c4b570db524a96",
+      "tier": "release_archive_heavy"
+    },
+    "results/runs/stage2_synthetic_markov_1000ms/event_predictions.csv": {
+      "bytes": 74216,
+      "sha256": "0251593a411d443cf3518db44eaf769e575e0f8eb5b8ba9658aaa07bb81dd99f",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_1000ms/fold_metrics.csv": {
+      "bytes": 15392,
+      "sha256": "036534097a2bb482744c425eaa61581913a50dbb467f170cacbc745da368b7c2",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_1000ms/fold_thresholds.csv": {
+      "bytes": 1001,
+      "sha256": "b2ea3952990cde8580e367226d795061a1f012a262047dc8e8ad9c8574d284f2",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_1000ms/gt_event_attribution.csv": {
+      "bytes": 45224,
+      "sha256": "660323f95652597180c56f6e40cf372982b03a6cd8f0331873e9a2113eec09d7",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_1000ms/metrics_summary.csv": {
+      "bytes": 2338,
+      "sha256": "cd8e21a059dc5dc907c6c8897f1a0c9e9a9638f354f2de9f8b76348540fc4213",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_1000ms/research_report.html": {
+      "bytes": 11554,
+      "sha256": "dcf802cf74e651fb7bc94217fb6c1d199321a1e67f14a0d021cdbf15b9de2c91",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_1000ms/run_metadata.json": {
+      "bytes": 15761,
+      "sha256": "c31cbe5086011b7a4fddf0ef5b3a59b4e87282cdbf5acd866a99679647723617",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_1000ms/window_predictions.csv": {
+      "bytes": 10458922,
+      "sha256": "d825b6494e7d1e244c2a6a54071ad5a01b552bb55962376a0104750888593097",
+      "tier": "release_archive_heavy"
+    },
+    "results/runs/stage2_synthetic_markov_100ms/event_predictions.csv": {
+      "bytes": 58450,
+      "sha256": "1a298e1451682a993e57a53823b0f02398488504c4d7b36e12134d7496dafa04",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_100ms/fold_metrics.csv": {
+      "bytes": 14275,
+      "sha256": "b362424679a50eb7b014bdb09d5ed9aff676ad54ebd8962e39b165a819e5e980",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_100ms/fold_thresholds.csv": {
+      "bytes": 1001,
+      "sha256": "b2ea3952990cde8580e367226d795061a1f012a262047dc8e8ad9c8574d284f2",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_100ms/gt_event_attribution.csv": {
+      "bytes": 44875,
+      "sha256": "deda180f41fdcaf94d07a9d4974a73a8c8e7c529b0ecbede06426474904ed09b",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_100ms/metrics_summary.csv": {
+      "bytes": 2187,
+      "sha256": "2c20f0e34c68fd750b73b2ec01528195e708403f12e1396edfe35250b0fc5687",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_100ms/research_report.html": {
+      "bytes": 11535,
+      "sha256": "20d5473f0ea56205a716ca6e21b968ced2ee97621d1e74e7d18adcb47120997b",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_100ms/run_metadata.json": {
+      "bytes": 15587,
+      "sha256": "4700787ec3233a80773cb7bed4e3cfa012a43351eb20f354f9ed3df9a19689c7",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_100ms/window_predictions.csv": {
+      "bytes": 10433004,
+      "sha256": "9b7d8a2387c756fb786e8147427506817d341724ac315937152afe10d47afbf9",
+      "tier": "release_archive_heavy"
+    },
+    "results/runs/stage2_synthetic_markov_250ms/event_predictions.csv": {
+      "bytes": 63008,
+      "sha256": "5316faeaf12d874e3539de525d871278e82627bf54cd3ad1875086f880807f56",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_250ms/fold_metrics.csv": {
+      "bytes": 14398,
+      "sha256": "f151eab13c143c593d9a261a69f5cf0fd001c7b03d4214b9d4d3e6362d764dba",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_250ms/fold_thresholds.csv": {
+      "bytes": 1001,
+      "sha256": "b2ea3952990cde8580e367226d795061a1f012a262047dc8e8ad9c8574d284f2",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_250ms/gt_event_attribution.csv": {
+      "bytes": 44941,
+      "sha256": "1fe88e8e29a1b07c30338208fb418ade52a32a6806cc63fa42839996e57aab94",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_250ms/metrics_summary.csv": {
+      "bytes": 2242,
+      "sha256": "b2540bfd624b601b5d850b1ddf2a5f00ecad79ab11fc5110c244f32f6d341dfe",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_250ms/research_report.html": {
+      "bytes": 11535,
+      "sha256": "559b12c352beb334956bebfe5d7a15616762ce87b10c94bf763b8c7736a07d8f",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_250ms/run_metadata.json": {
+      "bytes": 15667,
+      "sha256": "ac085310c130cec1aa5c03ae325fa0c52c35fe37f9d0abc99c36d83717a7d931",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_250ms/window_predictions.csv": {
+      "bytes": 10440677,
+      "sha256": "a877cac2c8063a7678efe9c7900ea75513f9e9af6f26845eabd182fb32535c3d",
+      "tier": "release_archive_heavy"
+    },
+    "results/runs/stage2_synthetic_markov_500ms/event_predictions.csv": {
+      "bytes": 68282,
+      "sha256": "fd45217ffb61cedc4131d484beb3689cfac03258dc160c437cb6b1409380a59d",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_500ms/fold_metrics.csv": {
+      "bytes": 15195,
+      "sha256": "9dd483288940fcf96f32cc41c759422b373152fa59c510a38dea5b27a832320d",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_500ms/fold_thresholds.csv": {
+      "bytes": 1001,
+      "sha256": "b2ea3952990cde8580e367226d795061a1f012a262047dc8e8ad9c8574d284f2",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_500ms/gt_event_attribution.csv": {
+      "bytes": 44952,
+      "sha256": "8f61617da925dc61954107e6e714ad6f39042cddd7b1a2a951f4cfe1afd682bf",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_500ms/metrics_summary.csv": {
+      "bytes": 2317,
+      "sha256": "42a098047446ccd6fa091884bcf15c1038b83eef78811f7979ff1ed0332a864f",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_500ms/research_report.html": {
+      "bytes": 11549,
+      "sha256": "9f1ef78265bc0a3b7ff224488b58b588dfbcff8092abc7fbcf8a4f317c5f1077",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_500ms/run_metadata.json": {
+      "bytes": 15647,
+      "sha256": "1c897fca16af5efb58549dc755b16b73cc82b98d5577673c2f9490b1372e6086",
+      "tier": "git_tracked_lightweight"
+    },
+    "results/runs/stage2_synthetic_markov_500ms/window_predictions.csv": {
+      "bytes": 10428804,
+      "sha256": "ced678f9535c639dd6bed073fc4f929f9c14b64d6e71c9b493da1225df0f8d73",
+      "tier": "release_archive_heavy"
+    }
+  }
+}

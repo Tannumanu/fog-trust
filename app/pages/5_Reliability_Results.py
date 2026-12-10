@@ -40,7 +40,8 @@ run_dir = Path(cfg["reporting"]["results_dir"]) / "runs" / selected_run_name
 
 summary_df = pd.read_csv(run_dir / "metrics_summary.csv")
 fold_df = pd.read_csv(run_dir / "fold_metrics.csv")
-win_preds = pd.read_csv(run_dir / "window_predictions.csv")
+wp_path = run_dir / "window_predictions.csv"
+win_preds = pd.read_csv(wp_path) if wp_path.exists() else pd.DataFrame()
 gt_eval = pd.read_csv(run_dir / "gt_event_attribution.csv")
 
 st.markdown("### 1. Strategy Comparison Table (Fixed Test Universe)")
@@ -80,57 +81,66 @@ _STRATEGY_RANKING_MODE = {
 }
 
 rc_dict = {}
-for sname, sgrp in win_preds.groupby("handling_strategy"):
-    sname_str = str(sname)
-    probs_col = (
-        sgrp["unmasked_probability"].to_numpy(dtype=float)
-        if "unmasked_probability" in sgrp.columns
-        else sgrp["predicted_probability"].to_numpy(dtype=float)
-    )
-    thr_col = (
-        sgrp["decision_threshold"].to_numpy(dtype=float)
-        if "decision_threshold" in sgrp.columns
-        else med_thr
-    )
-    q_col = (
-        sgrp["tier_quality_score"].to_numpy(dtype=float)
-        if (sname_str.startswith("strategy_c") and "tier_quality_score" in sgrp.columns)
-        else sgrp["sensor_quality_score"].to_numpy(dtype=float)
-    )
-    rej_mask = (
-        sgrp["dropout_abstained"].to_numpy(dtype=bool)
-        if "dropout_abstained" in sgrp.columns
-        else (sgrp["abstention_reason"].to_numpy() == "SENSOR_DROPOUT")
-    )
-    raw_miss_col = (
-        sgrp["raw_missing_fraction"].to_numpy(dtype=float)
-        if "raw_missing_fraction" in sgrp.columns
-        else None
-    )
-    rc_df, aurc = compute_risk_coverage_curve(
-        y_true=sgrp["y_fog"].to_numpy(),
-        probs=probs_col,
-        quality_scores=q_col,
-        quality_states=sgrp["sensor_quality_state"].to_numpy(),
-        decision_threshold=thr_col,
-        ranking_mode=_STRATEGY_RANKING_MODE.get(sname_str, "trust_2d"),
-        quality_gate_reject_mask=rej_mask,
-        raw_missing_fraction=raw_miss_col,
-    )
-    rc_dict[sname_str] = (rc_df, aurc)
+if not win_preds.empty:
+    for sname, sgrp in win_preds.groupby("handling_strategy"):
+        sname_str = str(sname)
+        probs_col = (
+            sgrp["unmasked_probability"].to_numpy(dtype=float)
+            if "unmasked_probability" in sgrp.columns
+            else sgrp["predicted_probability"].to_numpy(dtype=float)
+        )
+        thr_col = (
+            sgrp["decision_threshold"].to_numpy(dtype=float)
+            if "decision_threshold" in sgrp.columns
+            else med_thr
+        )
+        q_col = (
+            sgrp["tier_quality_score"].to_numpy(dtype=float)
+            if (sname_str.startswith("strategy_c") and "tier_quality_score" in sgrp.columns)
+            else sgrp["sensor_quality_score"].to_numpy(dtype=float)
+        )
+        rej_mask = (
+            sgrp["dropout_abstained"].to_numpy(dtype=bool)
+            if "dropout_abstained" in sgrp.columns
+            else (sgrp["abstention_reason"].to_numpy() == "SENSOR_DROPOUT")
+        )
+        raw_miss_col = (
+            sgrp["raw_missing_fraction"].to_numpy(dtype=float)
+            if "raw_missing_fraction" in sgrp.columns
+            else None
+        )
+        rc_df, aurc = compute_risk_coverage_curve(
+            y_true=sgrp["y_fog"].to_numpy(),
+            probs=probs_col,
+            quality_scores=q_col,
+            quality_states=sgrp["sensor_quality_state"].to_numpy(),
+            decision_threshold=thr_col,
+            ranking_mode=_STRATEGY_RANKING_MODE.get(sname_str, "trust_2d"),
+            quality_gate_reject_mask=rej_mask,
+            raw_missing_fraction=raw_miss_col,
+        )
+        rc_dict[sname_str] = (rc_df, aurc)
 
-col_a, col_b = st.columns(2)
-with col_a:
-    st.plotly_chart(plot_risk_coverage_curves(rc_dict), use_container_width=True)
-with col_b:
-    strat_pick = st.selectbox("Confusion Matrix Strategy", sorted(win_preds["handling_strategy"].unique().tolist()))
-    sub_w = win_preds[(win_preds["handling_strategy"] == strat_pick) & (~win_preds["is_abstained"])]
-    if not sub_w.empty:
-        tn = int(((sub_w["y_fog"] == 0) & (sub_w["y_pred"] == 0)).sum())
-        fp = int(((sub_w["y_fog"] == 0) & (sub_w["y_pred"] == 1)).sum())
-        fn = int(((sub_w["y_fog"] == 1) & (sub_w["y_pred"] == 0)).sum())
-        tp = int(((sub_w["y_fog"] == 1) & (sub_w["y_pred"] == 1)).sum())
-        st.plotly_chart(plot_confusion_matrix(tn, fp, fn, tp, title=f"Covered Windows — {strat_pick}"), use_container_width=True)
+if rc_dict:
+    col_a, col_b = st.columns(2)
+    with col_a:
+        st.plotly_chart(plot_risk_coverage_curves(rc_dict), use_container_width=True)
+    with col_b:
+        strat_pick = st.selectbox("Confusion Matrix Strategy", sorted(win_preds["handling_strategy"].unique().tolist()))
+        sub_w = win_preds[(win_preds["handling_strategy"] == strat_pick) & (~win_preds["is_abstained"])]
+        if not sub_w.empty:
+            tn = int(((sub_w["y_fog"] == 0) & (sub_w["y_pred"] == 0)).sum())
+            fp = int(((sub_w["y_fog"] == 0) & (sub_w["y_pred"] == 1)).sum())
+            fn = int(((sub_w["y_fog"] == 1) & (sub_w["y_pred"] == 0)).sum())
+            tp = int(((sub_w["y_fog"] == 1) & (sub_w["y_pred"] == 1)).sum())
+            st.plotly_chart(plot_confusion_matrix(tn, fp, fn, tp, title=f"Covered Windows — {strat_pick}"), use_container_width=True)
+else:
+    st.info(
+        "`window_predictions.csv` is not present locally (`169.25 MB` across 19 runs; distributed in the v1.0 release archive). "
+        "Extract the release archive into `results/runs/` or re-run the experiment to view Risk–Coverage curves, Confusion Matrix, Episode Replay, and Tier Usage."
+    )
+    strat_opts = sorted(summary_df["strategy_name"].astype(str).unique().tolist())
+    strat_pick = st.selectbox("Inspect Strategy (Summary / Per-Subject View)", strat_opts)
 
 st.markdown("### 2. Episode Outcome Attribution by FoG Severity (Shuffling / Trembling / Akinesia)")
 if not gt_eval.empty and "outcome" in gt_eval.columns:
@@ -187,7 +197,7 @@ if len(strategies_avail) >= 2:
 
 st.markdown("### 4. Synchronized 3-Track Episode Replay")
 df_raw, _, _ = load_cached_sensor_data(cfg["dataset"]["sensor_csv"])
-if df_raw is not None:
+if df_raw is not None and not win_preds.empty:
     r1, r2, r3, r4 = st.columns(4)
     subj_r = r1.selectbox("Replay Subject", sorted(win_preds["subjectID"].unique().tolist()))
     sub_df_w = win_preds[(win_preds["subjectID"] == subj_r) & (win_preds["handling_strategy"] == strat_pick)]
@@ -265,8 +275,12 @@ if df_raw is not None:
         else f"reference fold-tuned Trust Gate threshold = `{fold_q_thr:.1f}` (not applied as a score cutoff in `{strat_pick}`)"
     )
     st.caption(f"Track 2 displays {quality_basis} for Subject `{subj_r}` with {gate_note}.")
+elif win_preds.empty:
+    st.info("Episode Replay requires `window_predictions.csv` (from the v1.0 release archive or a fresh experiment run).")
+else:
+    st.info("Episode Replay Track 1 requires `data/raw/FoG-STAR/sensor_data.csv` (run `python scripts/download_fog_star.py`).")
 
-if "fallback_tier_used" in win_preds.columns:
+if not win_preds.empty and "fallback_tier_used" in win_preds.columns:
     st.markdown("### 5. Hierarchical Sensor-Subset Fallback Routing Usage")
     tier_counts = (
         win_preds[win_preds["handling_strategy"] == strat_pick]["fallback_tier_used"]

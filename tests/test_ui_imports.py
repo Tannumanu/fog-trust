@@ -271,3 +271,67 @@ def test_real_reliability_results_replay_parity_if_present() -> None:
     assert "Track 2: Active Tier Quality Score (0–100) & Available IMUs" in ann_h
     assert "Fold Quality Gate (55)" in ann_h
 
+
+def test_reliability_results_handles_missing_window_predictions_gracefully(tmp_path: Path, monkeypatch) -> None:
+    run_dir = tmp_path / "results" / "runs" / "lightweight_clone_run"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(
+        [
+            {
+                "run_id": "lightweight_clone_run",
+                "model_name": "random_forest",
+                "sensor_config": "all_4_imus",
+                "strategy_name": "strategy_d_trust_gate",
+                "coverage_percent": 80.68,
+                "abstained_sensor_dropout": 100,
+                "abstained_ambiguous_motion": 50,
+                "window_precision": 0.70,
+                "window_recall": 0.71,
+                "window_specificity": 0.92,
+                "window_f1": 0.7074,
+                "window_pr_auc": 0.6531,
+                "aurc": 0.0903,
+                "detected_event_count": 78,
+                "missed_model_error_count": 20,
+                "uncertain_sensor_loss_count": 3,
+                "false_alerts_per_total_hour": 63.68,
+            }
+        ]
+    ).to_csv(run_dir / "metrics_summary.csv", index=False)
+    pd.DataFrame(
+        [
+            {
+                "run_id": "lightweight_clone_run",
+                "subjectID": 1,
+                "strategy_name": "strategy_d_trust_gate",
+                "f1": 0.7,
+                "pr_auc": 0.65,
+                "balanced_accuracy": 0.8,
+                "specificity": 0.9,
+                "coverage_percent": 80.0,
+                "event_recall": 0.8,
+            }
+        ]
+    ).to_csv(run_dir / "fold_metrics.csv", index=False)
+    pd.DataFrame(
+        [{"strategy_name": "strategy_d_trust_gate", "severity_name": "Trembling", "outcome": "DETECTED"}]
+    ).to_csv(run_dir / "gt_event_attribution.csv", index=False)
+
+    base_cfg = load_config("configs/default.yaml")
+    test_cfg = {
+        **base_cfg,
+        "dataset": {**base_cfg["dataset"], "sensor_csv": str(tmp_path / "missing_sensor_data.csv")},
+        "reporting": {**base_cfg["reporting"], "results_dir": str(tmp_path / "results")},
+    }
+    monkeypatch.setattr("fogtrust.reporting.ui_helpers.load_config", lambda _: test_cfg)
+    get_config.clear()
+    load_cached_sensor_data.clear()
+    try:
+        at = AppTest.from_file(Path("app/pages/5_Reliability_Results.py").resolve(), default_timeout=20).run()
+        assert len(at.exception) == 0
+        assert any("window_predictions.csv" in elem.value for elem in at.info)
+        assert any(s.label == "Inspect Strategy (Summary / Per-Subject View)" for s in at.selectbox)
+    finally:
+        get_config.clear()
+        load_cached_sensor_data.clear()
+

@@ -21,6 +21,9 @@ dependencies = [
     "requests>=2.31,<3.0",
 ]
 
+[project.optional-dependencies]
+dev = ["pytest>=8.0,<10.0"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

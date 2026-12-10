@@ -1,0 +1,572 @@
+{
+  "run_id": "exp_r3_fog_thr_010_rf",
+  "dataset_sha256": "888875133fef386affddd0a5864f122d527d8d7bc588a69905cc0871bef53477",
+  "random_seed": 42,
+  "model_name": "random_forest",
+  "sensor_config": "all_4_imus_fog_thr_010",
+  "sensor_columns": [
+    "ankleL_acc_x",
+    "ankleL_acc_y",
+    "ankleL_acc_z",
+    "ankleL_gyro_x",
+    "ankleL_gyro_y",
+    "ankleL_gyro_z",
+    "ankleR_acc_x",
+    "ankleR_acc_y",
+    "ankleR_acc_z",
+    "ankleR_gyro_x",
+    "ankleR_gyro_y",
+    "ankleR_gyro_z",
+    "back_acc_x",
+    "back_acc_y",
+    "back_acc_z",
+    "back_gyro_x",
+    "back_gyro_y",
+    "back_gyro_z",
+    "wrist_acc_x",
+    "wrist_acc_y",
+    "wrist_acc_z",
+    "wrist_gyro_x",
+    "wrist_gyro_y",
+    "wrist_gyro_z"
+  ],
+  "efficiency": {
+    "model_size_bytes": 6231929,
+    "model_size_mb": 5.9432,
+    "mean_inference_latency_ms": 14.9127,
+    "p95_inference_latency_ms": 17.8844,
+    "mean_numpy_inference_latency_ms": 12.041,
+    "p95_numpy_inference_latency_ms": 14.3352,
+    "mean_feature_extraction_latency_ms": 9.2896,
+    "p95_feature_extraction_latency_ms": 10.7523,
+    "end_to_end_single_window_latency_ms": 21.3306,
+    "batch_throughput_windows_per_sec": 26202.7,
+    "peak_rss_mb": 1728.95,
+    "mean_fold_train_seconds": 13.404,
+    "total_loso_train_seconds": 294.89,
+    "test_only_corruption_applied": false
+  },
+  "bootstrap_cis": {
+    "strategy_a_observed_only": {
+      "f1": {
+        "mean": 0.4012,
+        "ci_low": 0.2674,
+        "ci_high": 0.5363,
+        "n_subjects": 16
+      },
+      "pr_auc": {
+        "mean": 0.5109,
+        "ci_low": 0.3586,
+        "ci_high": 0.6734,
+        "n_subjects": 16
+      },
+      "balanced_accuracy": {
+        "mean": 0.6695,
+        "ci_low": 0.6072,
+        "ci_high": 0.7317,
+        "n_subjects": 16
+      },
+      "specificity": {
+        "mean": 0.8581,
+        "ci_low": 0.8024,
+        "ci_high": 0.916,
+        "n_subjects": 22
+      },
+      "coverage_percent": {
+        "mean": 80.3123,
+        "ci_low": 69.2956,
+        "ci_high": 89.2951,
+        "n_subjects": 22
+      },
+      "event_recall": {
+        "mean": 0.5604,
+        "ci_low": 0.3812,
+        "ci_high": 0.7417,
+        "n_subjects": 16
+      }
+    },
+    "strategy_b_short_gap_interp": {
+      "f1": {
+        "mean": 0.4768,
+        "ci_low": 0.3563,
+        "ci_high": 0.5879,
+        "n_subjects": 16
+      },
+      "pr_auc": {
+        "mean": 0.5728,
+        "ci_low": 0.441,
+        "ci_high": 0.7109,
+        "n_subjects": 16
+      },
+      "balanced_accuracy": {
+        "mean": 0.6993,
+        "ci_low": 0.6405,
+        "ci_high": 0.7583,
+        "n_subjects": 16
+      },
+      "specificity": {
+        "mean": 0.8369,
+        "ci_low": 0.7688,
+        "ci_high": 0.9018,
+        "n_subjects": 22
+      },
+      "coverage_percent": {
+        "mean": 100.0,
+        "ci_low": 100.0,
+        "ci_high": 100.0,
+        "n_subjects": 22
+      },
+      "event_recall": {
+        "mean": 0.7833,
+        "ci_low": 0.6062,
+        "ci_high": 0.95,
+        "n_subjects": 16
+      }
+    },
+    "strategy_d_trust_gate": {
+      "f1": {
+        "mean": 0.5014,
+        "ci_low": 0.357,
+        "ci_high": 0.6391,
+        "n_subjects": 16
+      },
+      "pr_auc": {
+        "mean": 0.5673,
+        "ci_low": 0.4158,
+        "ci_high": 0.7222,
+        "n_subjects": 16
+      },
+      "balanced_accuracy": {
+        "mean": 0.7019,
+        "ci_low": 0.6416,
+        "ci_high": 0.7634,
+        "n_subjects": 16
+      },
+      "specificity": {
+        "mean": 0.8554,
+        "ci_low": 0.7629,
+        "ci_high": 0.9366,
+        "n_subjects": 22
+      },
+      "coverage_percent": {
+        "mean": 75.9759,
+        "ci_low": 67.7015,
+        "ci_high": 83.3168,
+        "n_subjects": 22
+      },
+      "event_recall": {
+        "mean": 0.6917,
+        "ci_low": 0.5104,
+        "ci_high": 0.8604,
+        "n_subjects": 16
+      }
+    }
+  },
+  "event_metrics": {
+    "strategy_a_observed_only": {
+      "total_gt_episodes": 101,
+      "detected_event_count": 65,
+      "missed_model_error_count": 13,
+      "uncertain_sensor_loss_count": 23,
+      "predicted_event_count": 193,
+      "matched_predicted_event_count": 84,
+      "false_event_count": 109,
+      "event_recall": 0.6436,
+      "event_recall_on_observed_episodes": 0.8333,
+      "event_precision": 0.4352,
+      "false_alerts_per_total_hour": 71.56,
+      "false_alerts_per_covered_hour": 84.38,
+      "median_detection_delay_ms": 433.3,
+      "by_severity": {
+        "Akinesia": {
+          "total": 36,
+          "detected": 31,
+          "missed_model_error": 0,
+          "uncertain_sensor_loss": 5,
+          "event_recall": 0.8611
+        },
+        "Shuffling": {
+          "total": 30,
+          "detected": 10,
+          "missed_model_error": 7,
+          "uncertain_sensor_loss": 13,
+          "event_recall": 0.3333
+        },
+        "Trembling": {
+          "total": 35,
+          "detected": 24,
+          "missed_model_error": 6,
+          "uncertain_sensor_loss": 5,
+          "event_recall": 0.6857
+        }
+      },
+      "false_events_by_activity": {
+        "0": 2,
+        "1": 22,
+        "2": 15,
+        "3": 27,
+        "4": 6,
+        "5": 3,
+        "6": 13,
+        "7": 21
+      }
+    },
+    "strategy_b_short_gap_interp": {
+      "total_gt_episodes": 101,
+      "detected_event_count": 86,
+      "missed_model_error_count": 15,
+      "uncertain_sensor_loss_count": 0,
+      "predicted_event_count": 229,
+      "matched_predicted_event_count": 102,
+      "false_event_count": 127,
+      "event_recall": 0.8515,
+      "event_recall_on_observed_episodes": 0.8515,
+      "event_precision": 0.4454,
+      "false_alerts_per_total_hour": 83.37,
+      "false_alerts_per_covered_hour": 83.37,
+      "median_detection_delay_ms": 458.3,
+      "by_severity": {
+        "Akinesia": {
+          "total": 36,
+          "detected": 35,
+          "missed_model_error": 1,
+          "uncertain_sensor_loss": 0,
+          "event_recall": 0.9722
+        },
+        "Shuffling": {
+          "total": 30,
+          "detected": 22,
+          "missed_model_error": 8,
+          "uncertain_sensor_loss": 0,
+          "event_recall": 0.7333
+        },
+        "Trembling": {
+          "total": 35,
+          "detected": 29,
+          "missed_model_error": 6,
+          "uncertain_sensor_loss": 0,
+          "event_recall": 0.8286
+        }
+      },
+      "false_events_by_activity": {
+        "0": 4,
+        "1": 23,
+        "2": 18,
+        "3": 34,
+        "4": 6,
+        "5": 3,
+        "6": 15,
+        "7": 24
+      }
+    },
+    "strategy_d_trust_gate": {
+      "total_gt_episodes": 101,
+      "detected_event_count": 78,
+      "missed_model_error_count": 20,
+      "uncertain_sensor_loss_count": 3,
+      "predicted_event_count": 220,
+      "matched_predicted_event_count": 115,
+      "false_event_count": 105,
+      "event_recall": 0.7723,
+      "event_recall_on_observed_episodes": 0.7959,
+      "event_precision": 0.5227,
+      "false_alerts_per_total_hour": 68.93,
+      "false_alerts_per_covered_hour": 88.24,
+      "median_detection_delay_ms": 483.3,
+      "by_severity": {
+        "Akinesia": {
+          "total": 36,
+          "detected": 35,
+          "missed_model_error": 1,
+          "uncertain_sensor_loss": 0,
+          "event_recall": 0.9722
+        },
+        "Shuffling": {
+          "total": 30,
+          "detected": 17,
+          "missed_model_error": 10,
+          "uncertain_sensor_loss": 3,
+          "event_recall": 0.5667
+        },
+        "Trembling": {
+          "total": 35,
+          "detected": 26,
+          "missed_model_error": 9,
+          "uncertain_sensor_loss": 0,
+          "event_recall": 0.7429
+        }
+      },
+      "false_events_by_activity": {
+        "0": 4,
+        "1": 23,
+        "2": 5,
+        "3": 36,
+        "4": 8,
+        "5": 2,
+        "6": 12,
+        "7": 15
+      }
+    }
+  },
+  "pooled_metrics": {
+    "strategy_a_observed_only": {
+      "total_windows": 10599,
+      "covered_windows": 8988,
+      "abstained_windows": 1611,
+      "coverage_percent": 84.8,
+      "positive_windows_total": 2434,
+      "negative_windows_total": 8165,
+      "positive_windows_covered": 1995,
+      "negative_windows_covered": 6993,
+      "precision": 0.5734,
+      "recall": 0.6596,
+      "specificity": 0.86,
+      "f1": 0.6135,
+      "balanced_accuracy": 0.7598,
+      "selective_error": 0.1845,
+      "pr_auc": 0.639,
+      "auroc": 0.8576,
+      "brier_score": 0.1169,
+      "ece": 0.0327,
+      "raw_brier_score": 0.116,
+      "raw_ece": 0.0254,
+      "full_universe_recall": 0.5407,
+      "tn": 6014,
+      "fp": 979,
+      "fn": 679,
+      "tp": 1316,
+      "note": "",
+      "abstained_sensor_dropout_count": 1611,
+      "abstained_ambiguous_motion_count": 0,
+      "aurc": 0.2182
+    },
+    "strategy_b_short_gap_interp": {
+      "total_windows": 10599,
+      "covered_windows": 10599,
+      "abstained_windows": 0,
+      "coverage_percent": 100.0,
+      "positive_windows_total": 2434,
+      "negative_windows_total": 8165,
+      "positive_windows_covered": 2434,
+      "negative_windows_covered": 8165,
+      "precision": 0.5716,
+      "recall": 0.6639,
+      "specificity": 0.8517,
+      "f1": 0.6143,
+      "balanced_accuracy": 0.7578,
+      "selective_error": 0.1914,
+      "pr_auc": 0.6483,
+      "auroc": 0.8473,
+      "brier_score": 0.1217,
+      "ece": 0.0417,
+      "raw_brier_score": 0.12,
+      "raw_ece": 0.0332,
+      "full_universe_recall": 0.6639,
+      "tn": 6954,
+      "fp": 1211,
+      "fn": 818,
+      "tp": 1616,
+      "note": "",
+      "abstained_sensor_dropout_count": 0,
+      "abstained_ambiguous_motion_count": 0,
+      "aurc": 0.0941
+    },
+    "strategy_d_trust_gate": {
+      "total_windows": 10599,
+      "covered_windows": 8280,
+      "abstained_windows": 2319,
+      "coverage_percent": 78.12,
+      "positive_windows_total": 2434,
+      "negative_windows_total": 8165,
+      "positive_windows_covered": 1897,
+      "negative_windows_covered": 6383,
+      "precision": 0.68,
+      "recall": 0.7011,
+      "specificity": 0.9019,
+      "f1": 0.6904,
+      "balanced_accuracy": 0.8015,
+      "selective_error": 0.1441,
+      "pr_auc": 0.6917,
+      "auroc": 0.886,
+      "brier_score": 0.1061,
+      "ece": 0.0282,
+      "raw_brier_score": 0.1074,
+      "raw_ece": 0.0415,
+      "full_universe_recall": 0.5464,
+      "tn": 5757,
+      "fp": 626,
+      "fn": 567,
+      "tp": 1330,
+      "note": "",
+      "abstained_sensor_dropout_count": 248,
+      "abstained_ambiguous_motion_count": 2071,
+      "aurc": 0.1022
+    }
+  },
+  "actual_runtime_config": {
+    "model": {
+      "name": "random_forest",
+      "random_state": 42,
+      "n_estimators": 150,
+      "max_depth": 14,
+      "min_samples_leaf": 2,
+      "class_weight": "balanced_subsample",
+      "calibration_method": "sigmoid",
+      "inner_cv_splits": 5,
+      "n_jobs": -1
+    },
+    "windowing": {
+      "window_seconds": 2.0,
+      "stride_seconds": 0.5,
+      "expected_hz": 60.0,
+      "fog_fraction_threshold": 0.1,
+      "unit_scale_to_ms": 1000.0,
+      "jump_factor": 1.5
+    },
+    "quality": {
+      "minimum_usable_channels": 6,
+      "channel_min_valid_fraction": 0.8,
+      "good_score_threshold": 85.0,
+      "insufficient_score_threshold": 55.0,
+      "short_gap_limit_ms": 100.0
+    },
+    "event_evaluation": {
+      "merge_gap_seconds": 1.0,
+      "min_episode_seconds": 1.0,
+      "max_uncertain_bridge_ms": 2000.0,
+      "overlap_threshold": 0.1,
+      "min_consecutive_fog_windows": 1
+    },
+    "enable_calibration": true,
+    "tune_thresholds": true,
+    "strategies": [
+      "strategy_a_observed_only",
+      "strategy_b_short_gap_interp",
+      "strategy_d_trust_gate"
+    ],
+    "test_corruption": null
+  },
+  "experiment_config": {
+    "project": {
+      "name": "FoG-Trust",
+      "version": "0.1.0",
+      "disclaimer": "Research prototype only. Not a medical device, diagnostic system, treatment tool, or patient safety service."
+    },
+    "dataset": {
+      "name": "fog_star",
+      "zenodo_record_id": "17838806",
+      "raw_dir": "data/raw/FoG-STAR",
+      "sensor_csv": "data/raw/FoG-STAR/sensor_data.csv",
+      "clinical_csv": "data/raw/FoG-STAR/clinical_data.csv",
+      "expected_sampling_hz": 60.0,
+      "timestamp_unit": "seconds",
+      "timestamp_column": "timestamp",
+      "subject_column": "subjectID",
+      "session_column": "sessionID",
+      "task_column": "taskID",
+      "activity_column": "activity",
+      "label_column": "fog",
+      "severity_column": "fog_severity"
+    },
+    "windowing": {
+      "window_seconds": 2.0,
+      "stride_seconds": 0.5,
+      "fog_fraction_threshold": 0.25,
+      "sensitivity_thresholds": [
+        0.1,
+        0.25,
+        0.5
+      ]
+    },
+    "quality": {
+      "short_gap_limit_ms": 100.0,
+      "minimum_usable_channels": 6,
+      "abstention_threshold": null
+    },
+    "sensor_configurations": {
+      "all_4_imus": [
+        "ankleL",
+        "ankleR",
+        "back",
+        "wrist"
+      ],
+      "ankles_and_back": [
+        "ankleL",
+        "ankleR",
+        "back"
+      ],
+      "dual_ankle": [
+        "ankleL",
+        "ankleR"
+      ],
+      "ankleL_only": [
+        "ankleL"
+      ],
+      "ankleR_only": [
+        "ankleR"
+      ],
+      "back_only": [
+        "back"
+      ],
+      "wrist_only": [
+        "wrist"
+      ],
+      "reference_ankleL_gyro": [
+        "ankleL"
+      ]
+    },
+    "model": {
+      "name": "random_forest",
+      "random_state": 42,
+      "n_estimators": 150,
+      "max_depth": 14,
+      "min_samples_leaf": 2,
+      "class_weight": "balanced_subsample",
+      "calibration_method": "sigmoid",
+      "inner_cv_splits": 5,
+      "n_jobs": -1
+    },
+    "validation": {
+      "method": "leave_one_subject_out",
+      "random_state": 42
+    },
+    "event_evaluation": {
+      "merge_gap_seconds": 1.0,
+      "min_episode_seconds": 1.0,
+      "max_uncertain_bridge_ms": 2000.0,
+      "overlap_threshold": 0.1,
+      "min_consecutive_fog_windows": 1
+    },
+    "robustness": {
+      "scenarios_ms": [
+        100,
+        250,
+        500,
+        1000
+      ],
+      "synthetic_tests_enabled": true
+    },
+    "reporting": {
+      "results_dir": "results",
+      "audit_json": "results/data_audit.json",
+      "audit_markdown": "docs/data_audit_report.md",
+      "save_fold_predictions": true,
+      "save_event_predictions": true,
+      "include_clinical_metadata": false
+    }
+  },
+  "timestamp_utc": "2026-12-09T07:58:38.821664+00:00",
+  "python_version": "3.11.9",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+  "packages": {
+    "streamlit": "1.68.0",
+    "pandas": "2.3.3",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.9.1",
+    "plotly": "6.9.0",
+    "joblib": "1.6.0",
+    "pyyaml": "6.0.4"
+  }
+}

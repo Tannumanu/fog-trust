@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>FoG-Trust Experiment Report — exp_r3_fog_thr_050_rf</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 2.5rem auto; max-width: 1080px; color: #1e293b; line-height: 1.55; padding: 0 1.25rem; background: #ffffff; }
+    h1, h2, h3 { color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.3rem; }
+    .notice { background: #f8fafc; border-left: 4px solid #1f4e78; padding: 0.9rem 1.1rem; margin: 1.2rem 0; font-size: 0.95rem; }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.8rem; margin: 1rem 0; }
+    .meta-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem 1rem; }
+    .data-table { border-collapse: collapse; width: 100%; font-size: 0.88rem; margin: 1rem 0; overflow-x: auto; display: block; }
+    .data-table th, .data-table td { border: 1px solid #cbd5e1; padding: 0.45rem 0.65rem; text-align: right; white-space: nowrap; }
+    .data-table th { background: #eff3f8; text-align: center; font-weight: 600; }
+    .data-table td:first-child, .data-table th:first-child { text-align: left; }
+    pre { background: #f8fafc; border: 1px solid #e2e8f0; padding: 1rem; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; }
+    footer { margin-top: 2.5rem; font-size: 0.85rem; color: #475569; border-top: 1px solid #e2e8f0; padding-top: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>FoG-Trust: Experimental Evaluation Report</h1>
+  <div class="notice">
+    <strong>Research Prototype Notice:</strong> FoG-Trust is an offline academic research prototype for retrospective analysis of the public FoG-STAR dataset. It is <strong>not</strong> a medical device, diagnostic tool, or patient-safety service.
+  </div>
+
+  <div class="meta-grid">
+    <div class="meta-card"><strong>Run ID:</strong><br/>exp_r3_fog_thr_050_rf</div>
+    <div class="meta-card"><strong>Timestamp (UTC):</strong><br/>2026-12-09T08:03:50.130119+00:00</div>
+    <div class="meta-card"><strong>Model &amp; Sensors:</strong><br/>random_forest (all_4_imus_fog_thr_050)</div>
+    <div class="meta-card"><strong>Validation Split:</strong><br/>22-Subject LOSO (Participant-Disjoint)</div>
+    <div class="meta-card"><strong>Model Size / CPU Latency:</strong><br/>4.551 MB | 15.5388 ms (p95: 18.7724 ms)</div>
+    <div class="meta-card"><strong>Dataset SHA-256 (prefix):</strong><br/><code>888875133fef386a...</code></div>
+  </div>
+
+  <h2>1. Strategy Comparison (Fixed Held-Out Test Universe)</h2>
+  <p>All strategies are evaluated across identical Leave-One-Subject-Out (LOSO) participant folds. Window metrics on abstained strategies reflect covered predictions alongside explicit coverage percentage and Area Under the Risk–Coverage Curve (AURC).</p>
+  <table border="1" class="dataframe data-table">
+  <thead>
+    <tr style="text-align: right;">
+      <th>strategy_name</th>
+      <th>coverage_percent</th>
+      <th>window_precision</th>
+      <th>window_recall</th>
+      <th>window_specificity</th>
+      <th>window_f1</th>
+      <th>window_pr_auc</th>
+      <th>aurc</th>
+      <th>detected_event_count</th>
+      <th>missed_model_error_count</th>
+      <th>uncertain_sensor_loss_count</th>
+      <th>false_alerts_per_total_hour</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>strategy_a_observed_only</td>
+      <td>84.8000</td>
+      <td>0.5895</td>
+      <td>0.7258</td>
+      <td>0.8762</td>
+      <td>0.6506</td>
+      <td>0.6624</td>
+      <td>0.1929</td>
+      <td>67</td>
+      <td>11</td>
+      <td>23</td>
+      <td>70.2400</td>
+    </tr>
+    <tr>
+      <td>strategy_b_short_gap_interp</td>
+      <td>100.0000</td>
+      <td>0.5895</td>
+      <td>0.7174</td>
+      <td>0.8733</td>
+      <td>0.6472</td>
+      <td>0.6605</td>
+      <td>0.0957</td>
+      <td>87</td>
+      <td>14</td>
+      <td>0</td>
+      <td>82.0600</td>
+    </tr>
+    <tr>
+      <td>strategy_d_trust_gate</td>
+      <td>79.3300</td>
+      <td>0.6592</td>
+      <td>0.7946</td>
+      <td>0.9033</td>
+      <td>0.7206</td>
+      <td>0.7098</td>
+      <td>0.0993</td>
+      <td>74</td>
+      <td>23</td>
+      <td>4</td>
+      <td>66.3000</td>
+    </tr>
+  </tbody>
+</table>
+
+  <h2>2. Episode Outcome Breakdown by FoG Severity</h2>
+  <p>Ground-truth episodes (n = 101) are categorized into <em>DETECTED</em>, <em>MISSED_MODEL_ERROR</em> (adequate signal quality, model failed), and <em>UNCERTAIN_SENSOR_LOSS</em> (insufficient sensor data prevented evaluation).</p>
+  <table border="1" class="dataframe data-table">
+  <thead>
+    <tr style="text-align: right;">
+      <th>strategy_name</th>
+      <th>severity</th>
+      <th>gt_episodes</th>
+      <th>detected</th>
+      <th>missed_model_error</th>
+      <th>uncertain_sensor_loss</th>
+      <th>event_recall</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>strategy_a_observed_only</td>
+      <td>Akinesia</td>
+      <td>36</td>
+      <td>31</td>
+      <td>0</td>
+      <td>5</td>
+      <td>0.8611</td>
+    </tr>
+    <tr>
+      <td>strategy_a_observed_only</td>
+      <td>Shuffling</td>
+      <td>30</td>
+      <td>9</td>
+      <td>8</td>
+      <td>13</td>
+      <td>0.3000</td>
+    </tr>
+    <tr>
+      <td>strategy_a_observed_only</td>
+      <td>Trembling</td>
+      <td>35</td>
+      <td>27</td>
+      <td>3</td>
+      <td>5</td>
+      <td>0.7714</td>
+    </tr>
+    <tr>
+      <td>strategy_b_short_gap_interp</td>
+      <td>Akinesia</td>
+      <td>36</td>
+      <td>35</td>
+      <td>1</td>
+      <td>0</td>
+      <td>0.9722</td>
+    </tr>
+    <tr>
+      <td>strategy_b_short_gap_interp</td>
+      <td>Shuffling</td>
+      <td>30</td>
+      <td>20</td>
+      <td>10</td>
+      <td>0</td>
+      <td>0.6667</td>
+    </tr>
+    <tr>
+      <td>strategy_b_short_gap_interp</td>
+      <td>Trembling</td>
+      <td>35</td>
+      <td>32</td>
+      <td>3</td>
+      <td>0</td>
+      <td>0.9143</td>
+    </tr>
+    <tr>
+      <td>strategy_d_trust_gate</td>
+      <td>Akinesia</td>
+      <td>36</td>
+      <td>35</td>
+      <td>1</td>
+      <td>0</td>
+      <td>0.9722</td>
+    </tr>
+    <tr>
+      <td>strategy_d_trust_gate</td>
+      <td>Shuffling</td>
+      <td>30</td>
+      <td>13</td>
+      <td>13</td>
+      <td>4</td>
+      <td>0.4333</td>
+    </tr>
+    <tr>
+      <td>strategy_d_trust_gate</td>
+      <td>Trembling</td>
+      <td>35</td>
+      <td>26</td>
+      <td>9</td>
+      <td>0</td>
+      <td>0.7429</td>
+    </tr>
+  </tbody>
+</table>
+
+  <h2>3. Methodological Limitations &amp; Threats to Validity</h2>
+  <ul>
+    <li><strong>Small Cohort (n = 22):</strong> 6 of 22 participants exhibit zero FoG episodes; per-subject sensitivity/F1/PR-AUC are marked N/A on those folds while specificity and false alerts per hour remain measured.</li>
+    <li><strong>Structured Lab Context:</strong> FoG-STAR records seven scripted tasks rather than multi-day unsupervised home living.</li>
+    <li><strong>Protocol Distinction:</strong> This evaluation uses 22-subject LOSO cross-validation rather than the 11/5/6 split used in the original FoG-STAR reference paper.</li>
+    <li><strong>Natural vs. Synthetic Loss:</strong> Natural CSV missingness consists of prolonged multi-second outages (10.5–77.6 s); short BLE bursts (100–1000 ms) are evaluated separately in controlled synthetic experiments.</li>
+  </ul>
+
+  <h2>4. Reproducibility Metadata &amp; Configuration</h2>
+  <pre>{
+  &quot;project&quot;: {
+    &quot;name&quot;: &quot;FoG-Trust&quot;,
+    &quot;version&quot;: &quot;0.1.0&quot;,
+    &quot;disclaimer&quot;: &quot;Research prototype only. Not a medical device, diagnostic system, treatment tool, or patient safety service.&quot;
+  },
+  &quot;dataset&quot;: {
+    &quot;name&quot;: &quot;fog_star&quot;,
+    &quot;zenodo_record_id&quot;: &quot;17838806&quot;,
+    &quot;raw_dir&quot;: &quot;data/raw/FoG-STAR&quot;,
+    &quot;sensor_csv&quot;: &quot;data/raw/FoG-STAR/sensor_data.csv&quot;,
+    &quot;clinical_csv&quot;: &quot;data/raw/FoG-STAR/clinical_data.csv&quot;,
+    &quot;expected_sampling_hz&quot;: 60.0,
+    &quot;timestamp_unit&quot;: &quot;seconds&quot;,
+    &quot;timestamp_column&quot;: &quot;timestamp&quot;,
+    &quot;subject_column&quot;: &quot;subjectID&quot;,
+    &quot;session_column&quot;: &quot;sessionID&quot;,
+    &quot;task_column&quot;: &quot;taskID&quot;,
+    &quot;activity_column&quot;: &quot;activity&quot;,
+    &quot;label_column&quot;: &quot;fog&quot;,
+    &quot;severity_column&quot;: &quot;fog_severity&quot;
+  },
+  &quot;windowing&quot;: {
+    &quot;window_seconds&quot;: 2.0,
+    &quot;stride_seconds&quot;: 0.5,
+    &quot;fog_fraction_threshold&quot;: 0.25,
+    &quot;sensitivity_thresholds&quot;: [
+      0.1,
+      0.25,
+      0.5
+    ]
+  },
+  &quot;quality&quot;: {
+    &quot;short_gap_limit_ms&quot;: 100.0,
+    &quot;minimum_usable_channels&quot;: 6,
+    &quot;abstention_threshold&quot;: null
+  },
+  &quot;sensor_configurations&quot;: {
+    &quot;all_4_imus&quot;: [
+      &quot;ankleL&quot;,
+      &quot;ankleR&quot;,
+      &quot;back&quot;,
+      &quot;wrist&quot;
+    ],
+    &quot;ankles_and_back&quot;: [
+      &quot;ankleL&quot;,
+      &quot;ankleR&quot;,
+      &quot;back&quot;
+    ],
+    &quot;dual_ankle&quot;: [
+      &quot;ankleL&quot;,
+      &quot;ankleR&quot;
+    ],
+    &quot;ankleL_only&quot;: [
+      &quot;ankleL&quot;
+    ],
+    &quot;ankleR_only&quot;: [
+      &quot;ankleR&quot;
+    ],
+    &quot;back_only&quot;: [
+      &quot;back&quot;
+    ],
+    &quot;wrist_only&quot;: [
+      &quot;wrist&quot;
+    ],
+    &quot;reference_ankleL_gyro&quot;: [
+      &quot;ankleL&quot;
+    ]
+  },
+  &quot;model&quot;: {
+    &quot;name&quot;: &quot;random_forest&quot;,
+    &quot;random_state&quot;: 42,
+    &quot;n_estimators&quot;: 150,
+    &quot;max_depth&quot;: 14,
+    &quot;min_samples_leaf&quot;: 2,
+    &quot;class_weight&quot;: &quot;balanced_subsample&quot;,
+    &quot;calibration_method&quot;: &quot;sigmoid&quot;,
+    &quot;inner_cv_splits&quot;: 5,
+    &quot;n_jobs&quot;: -1
+  },
+  &quot;validation&quot;: {
+    &quot;method&quot;: &quot;leave_one_subject_out&quot;,
+    &quot;random_state&quot;: 42
+  },
+  &quot;event_evaluation&quot;: {
+    &quot;merge_gap_seconds&quot;: 1.0,
+    &quot;min_episode_seconds&quot;: 1.0,
+    &quot;max_uncertain_bridge_ms&quot;: 2000.0,
+    &quot;overlap_threshold&quot;: 0.1,
+    &quot;min_consecutive_fog_windows&quot;: 1
+  },
+  &quot;robustness&quot;: {
+    &quot;scenarios_ms&quot;: [
+      100,
+      250,
+      500,
+      1000
+    ],
+    &quot;synthetic_tests_enabled&quot;: true
+  },
+  &quot;reporting&quot;: {
+    &quot;results_dir&quot;: &quot;results&quot;,
+    &quot;audit_json&quot;: &quot;results/data_audit.json&quot;,
+    &quot;audit_markdown&quot;: &quot;docs/data_audit_report.md&quot;,
+    &quot;save_fold_predictions&quot;: true,
+    &quot;save_event_predictions&quot;: true,
+    &quot;include_clinical_metadata&quot;: false
+  }
+}</pre>
+
+  <footer>
+    <strong>Dataset Attribution:</strong> Borzì, L. et al. (2026), <em>FoG-STAR: Freezing of Gait Severity, Tasks, Activities, and Ratings</em>, Scientific Data 13, 305 (DOI: 10.1038/s41597-026-06645-1; Zenodo DOI: 10.5281/zenodo.17838806; License: CC BY 4.0).
+  </footer>
+</body>
+</html>

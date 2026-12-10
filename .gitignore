@@ -15,13 +15,14 @@ data/processed/
 
 # Generated models & large experiment artifacts
 /models/
+/dist/
 *.joblib
 *.pkl
 *.pt
 *.onnx
-results/runs/
+*.zip
+results/runs/*/window_predictions.csv
 results/archive_pre_audit_v0/
-results/*.csv
 results/*.parquet
 
 # OS & editor artifacts

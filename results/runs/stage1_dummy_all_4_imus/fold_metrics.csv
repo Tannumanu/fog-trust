@@ -1,0 +1,67 @@
+run_id,subjectID,strategy_name,total_windows,covered_windows,abstained_windows,coverage_percent,positive_windows_total,negative_windows_total,positive_windows_covered,negative_windows_covered,precision,recall,specificity,f1,balanced_accuracy,selective_error,pr_auc,auroc,brier_score,ece,raw_brier_score,raw_ece,full_universe_recall,tn,fp,fn,tp,gt_episodes,detected_episodes,missed_model_error,uncertain_sensor_loss,false_episodes,event_recall,false_alerts_per_total_hour,note
+stage1_dummy_all_4_imus,1,strategy_a_observed_only,698,698,0,100.0,363,335,363,335,0.0,0.0,1.0,0.0,0.5,0.5201,0.5201,0.5,0.5201,0.5201,0.5201,0.5201,0.0,335,0,363,0,5,0,5,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,2,strategy_a_observed_only,1127,1127,0,100.0,630,497,630,497,0.0,0.0,1.0,0.0,0.5,0.559,0.559,0.5,0.559,0.559,0.559,0.559,0.0,497,0,630,0,13,0,13,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,3,strategy_a_observed_only,663,663,0,100.0,189,474,189,474,0.0,0.0,1.0,0.0,0.5,0.2851,0.2851,0.5,0.2851,0.2851,0.2851,0.2851,0.0,474,0,189,0,7,0,7,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,4,strategy_a_observed_only,628,522,106,83.12,26,602,11,511,0.0,0.0,1.0,0.0,0.5,0.0211,0.0211,0.5,0.0211,0.0211,0.0211,0.0211,0.0,511,0,11,0,2,0,1,1,0,0.0,0.0,
+stage1_dummy_all_4_imus,5,strategy_a_observed_only,297,241,56,81.14,14,283,14,227,0.0,0.0,1.0,0.0,0.5,0.0581,0.0581,0.5,0.0581,0.0581,0.0581,0.0581,0.0,227,0,14,0,1,0,1,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,6,strategy_a_observed_only,276,255,21,92.39,0,276,0,255,,,1.0,,,0.0,,,0.0,0.0,0.0,0.0,,255,0,0,0,0,0,0,0,0,,0.0,Held-out set contains only one target class on covered windows; precision/recall/F1/AUC marked N/A.
+stage1_dummy_all_4_imus,7,strategy_a_observed_only,607,426,181,70.18,0,607,0,426,,,1.0,,,0.0,,,0.0,0.0,0.0,0.0,,426,0,0,0,0,0,0,0,0,,0.0,Held-out set contains only one target class on covered windows; precision/recall/F1/AUC marked N/A.
+stage1_dummy_all_4_imus,8,strategy_a_observed_only,234,193,41,82.48,0,234,0,193,,,1.0,,,0.0,,,0.0,0.0,0.0,0.0,,193,0,0,0,0,0,0,0,0,,0.0,Held-out set contains only one target class on covered windows; precision/recall/F1/AUC marked N/A.
+stage1_dummy_all_4_imus,9,strategy_a_observed_only,521,480,41,92.13,106,415,67,413,0.0,0.0,1.0,0.0,0.5,0.1396,0.1396,0.5,0.1396,0.1396,0.1396,0.1396,0.0,413,0,67,0,12,0,10,2,0,0.0,0.0,
+stage1_dummy_all_4_imus,10,strategy_a_observed_only,513,513,0,100.0,0,513,0,513,,,1.0,,,0.0,,,0.0,0.0,0.0,0.0,,513,0,0,0,0,0,0,0,0,,0.0,Held-out set contains only one target class on covered windows; precision/recall/F1/AUC marked N/A.
+stage1_dummy_all_4_imus,11,strategy_a_observed_only,448,448,0,100.0,135,313,135,313,0.0,0.0,1.0,0.0,0.5,0.3013,0.3013,0.5,0.3013,0.3013,0.3013,0.3013,0.0,313,0,135,0,9,0,9,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,12,strategy_a_observed_only,562,469,93,83.45,112,450,29,440,0.0,0.0,1.0,0.0,0.5,0.0618,0.0618,0.5,0.0618,0.0618,0.0618,0.0618,0.0,440,0,29,0,4,0,3,1,0,0.0,0.0,
+stage1_dummy_all_4_imus,13,strategy_a_observed_only,350,304,46,86.86,42,308,7,297,0.0,0.0,1.0,0.0,0.5,0.023,0.023,0.5,0.023,0.023,0.023,0.023,0.0,297,0,7,0,3,0,1,2,0,0.0,0.0,
+stage1_dummy_all_4_imus,14,strategy_a_observed_only,338,300,38,88.76,0,338,0,300,,,1.0,,,0.0,,,0.0,0.0,0.0,0.0,,300,0,0,0,0,0,0,0,0,,0.0,Held-out set contains only one target class on covered windows; precision/recall/F1/AUC marked N/A.
+stage1_dummy_all_4_imus,15,strategy_a_observed_only,477,477,0,100.0,140,337,140,337,0.0,0.0,1.0,0.0,0.5,0.2935,0.2935,0.5,0.2935,0.2935,0.2935,0.2935,0.0,337,0,140,0,10,0,10,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,16,strategy_a_observed_only,424,287,137,67.69,5,419,5,282,0.0,0.0,1.0,0.0,0.5,0.0174,0.0174,0.5,0.0174,0.0174,0.0174,0.0174,0.0,282,0,5,0,1,0,1,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,17,strategy_a_observed_only,258,30,228,11.63,20,238,3,27,0.0,0.0,1.0,0.0,0.5,0.1,0.1,0.5,0.1,0.1,0.1,0.1,0.0,27,0,3,0,5,0,1,4,0,0.0,0.0,
+stage1_dummy_all_4_imus,18,strategy_a_observed_only,510,437,73,85.69,0,510,0,437,,,1.0,,,0.0,,,0.0,0.0,0.0,0.0,,437,0,0,0,0,0,0,0,0,,0.0,Held-out set contains only one target class on covered windows; precision/recall/F1/AUC marked N/A.
+stage1_dummy_all_4_imus,19,strategy_a_observed_only,717,565,152,78.8,345,372,244,321,0.0,0.0,1.0,0.0,0.5,0.4319,0.4319,0.5,0.4319,0.4319,0.4319,0.4319,0.0,321,0,244,0,9,0,6,3,0,0.0,0.0,
+stage1_dummy_all_4_imus,20,strategy_a_observed_only,401,401,0,100.0,45,356,45,356,0.0,0.0,1.0,0.0,0.5,0.1122,0.1122,0.5,0.1122,0.1122,0.1122,0.1122,0.0,356,0,45,0,6,0,6,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,21,strategy_a_observed_only,349,62,287,17.77,114,235,15,47,0.0,0.0,1.0,0.0,0.5,0.2419,0.2419,0.5,0.2419,0.2419,0.2419,0.2419,0.0,47,0,15,0,10,0,2,8,0,0.0,0.0,
+stage1_dummy_all_4_imus,22,strategy_a_observed_only,201,90,111,44.78,50,151,19,71,0.0,0.0,1.0,0.0,0.5,0.2111,0.2111,0.5,0.2111,0.2111,0.2111,0.2111,0.0,71,0,19,0,4,0,2,2,0,0.0,0.0,
+stage1_dummy_all_4_imus,1,strategy_b_short_gap_interp,698,698,0,100.0,363,335,363,335,0.0,0.0,1.0,0.0,0.5,0.5201,0.5201,0.5,0.5201,0.5201,0.5201,0.5201,0.0,335,0,363,0,5,0,5,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,2,strategy_b_short_gap_interp,1127,1127,0,100.0,630,497,630,497,0.0,0.0,1.0,0.0,0.5,0.559,0.559,0.5,0.559,0.559,0.559,0.559,0.0,497,0,630,0,13,0,13,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,3,strategy_b_short_gap_interp,663,663,0,100.0,189,474,189,474,0.0,0.0,1.0,0.0,0.5,0.2851,0.2851,0.5,0.2851,0.2851,0.2851,0.2851,0.0,474,0,189,0,7,0,7,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,4,strategy_b_short_gap_interp,628,628,0,100.0,26,602,26,602,0.0,0.0,1.0,0.0,0.5,0.0414,0.0414,0.5,0.0414,0.0414,0.0414,0.0414,0.0,602,0,26,0,2,0,2,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,5,strategy_b_short_gap_interp,297,297,0,100.0,14,283,14,283,0.0,0.0,1.0,0.0,0.5,0.0471,0.0471,0.5,0.0471,0.0471,0.0471,0.0471,0.0,283,0,14,0,1,0,1,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,6,strategy_b_short_gap_interp,276,276,0,100.0,0,276,0,276,,,1.0,,,0.0,,,0.0,0.0,0.0,0.0,,276,0,0,0,0,0,0,0,0,,0.0,Held-out set contains only one target class on covered windows; precision/recall/F1/AUC marked N/A.
+stage1_dummy_all_4_imus,7,strategy_b_short_gap_interp,607,607,0,100.0,0,607,0,607,,,1.0,,,0.0,,,0.0,0.0,0.0,0.0,,607,0,0,0,0,0,0,0,0,,0.0,Held-out set contains only one target class on covered windows; precision/recall/F1/AUC marked N/A.
+stage1_dummy_all_4_imus,8,strategy_b_short_gap_interp,234,234,0,100.0,0,234,0,234,,,1.0,,,0.0,,,0.0,0.0,0.0,0.0,,234,0,0,0,0,0,0,0,0,,0.0,Held-out set contains only one target class on covered windows; precision/recall/F1/AUC marked N/A.
+stage1_dummy_all_4_imus,9,strategy_b_short_gap_interp,521,521,0,100.0,106,415,106,415,0.0,0.0,1.0,0.0,0.5,0.2035,0.2035,0.5,0.2035,0.2035,0.2035,0.2035,0.0,415,0,106,0,12,0,12,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,10,strategy_b_short_gap_interp,513,513,0,100.0,0,513,0,513,,,1.0,,,0.0,,,0.0,0.0,0.0,0.0,,513,0,0,0,0,0,0,0,0,,0.0,Held-out set contains only one target class on covered windows; precision/recall/F1/AUC marked N/A.
+stage1_dummy_all_4_imus,11,strategy_b_short_gap_interp,448,448,0,100.0,135,313,135,313,0.0,0.0,1.0,0.0,0.5,0.3013,0.3013,0.5,0.3013,0.3013,0.3013,0.3013,0.0,313,0,135,0,9,0,9,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,12,strategy_b_short_gap_interp,562,562,0,100.0,112,450,112,450,0.0,0.0,1.0,0.0,0.5,0.1993,0.1993,0.5,0.1993,0.1993,0.1993,0.1993,0.0,450,0,112,0,4,0,4,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,13,strategy_b_short_gap_interp,350,350,0,100.0,42,308,42,308,0.0,0.0,1.0,0.0,0.5,0.12,0.12,0.5,0.12,0.12,0.12,0.12,0.0,308,0,42,0,3,0,3,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,14,strategy_b_short_gap_interp,338,338,0,100.0,0,338,0,338,,,1.0,,,0.0,,,0.0,0.0,0.0,0.0,,338,0,0,0,0,0,0,0,0,,0.0,Held-out set contains only one target class on covered windows; precision/recall/F1/AUC marked N/A.
+stage1_dummy_all_4_imus,15,strategy_b_short_gap_interp,477,477,0,100.0,140,337,140,337,0.0,0.0,1.0,0.0,0.5,0.2935,0.2935,0.5,0.2935,0.2935,0.2935,0.2935,0.0,337,0,140,0,10,0,10,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,16,strategy_b_short_gap_interp,424,424,0,100.0,5,419,5,419,0.0,0.0,1.0,0.0,0.5,0.0118,0.0118,0.5,0.0118,0.0118,0.0118,0.0118,0.0,419,0,5,0,1,0,1,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,17,strategy_b_short_gap_interp,258,258,0,100.0,20,238,20,238,0.0,0.0,1.0,0.0,0.5,0.0775,0.0775,0.5,0.0775,0.0775,0.0775,0.0775,0.0,238,0,20,0,5,0,5,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,18,strategy_b_short_gap_interp,510,510,0,100.0,0,510,0,510,,,1.0,,,0.0,,,0.0,0.0,0.0,0.0,,510,0,0,0,0,0,0,0,0,,0.0,Held-out set contains only one target class on covered windows; precision/recall/F1/AUC marked N/A.
+stage1_dummy_all_4_imus,19,strategy_b_short_gap_interp,717,717,0,100.0,345,372,345,372,0.0,0.0,1.0,0.0,0.5,0.4812,0.4812,0.5,0.4812,0.4812,0.4812,0.4812,0.0,372,0,345,0,9,0,9,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,20,strategy_b_short_gap_interp,401,401,0,100.0,45,356,45,356,0.0,0.0,1.0,0.0,0.5,0.1122,0.1122,0.5,0.1122,0.1122,0.1122,0.1122,0.0,356,0,45,0,6,0,6,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,21,strategy_b_short_gap_interp,349,349,0,100.0,114,235,114,235,0.0,0.0,1.0,0.0,0.5,0.3266,0.3266,0.5,0.3266,0.3266,0.3266,0.3266,0.0,235,0,114,0,10,0,10,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,22,strategy_b_short_gap_interp,201,201,0,100.0,50,151,50,151,0.0,0.0,1.0,0.0,0.5,0.2488,0.2488,0.5,0.2488,0.2488,0.2488,0.2488,0.0,151,0,50,0,4,0,4,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,1,strategy_d_trust_gate,698,698,0,100.0,363,335,363,335,0.0,0.0,1.0,0.0,0.5,0.5201,0.5201,0.5,0.5201,0.5201,0.5201,0.5201,0.0,335,0,363,0,5,0,5,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,2,strategy_d_trust_gate,1127,1127,0,100.0,630,497,630,497,0.0,0.0,1.0,0.0,0.5,0.559,0.559,0.5,0.559,0.559,0.559,0.559,0.0,497,0,630,0,13,0,13,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,3,strategy_d_trust_gate,663,663,0,100.0,189,474,189,474,0.0,0.0,1.0,0.0,0.5,0.2851,0.2851,0.5,0.2851,0.2851,0.2851,0.2851,0.0,474,0,189,0,7,0,7,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,4,strategy_d_trust_gate,628,525,103,83.6,26,602,11,514,0.0,0.0,1.0,0.0,0.5,0.021,0.021,0.5,0.021,0.021,0.021,0.021,0.0,514,0,11,0,2,0,1,1,0,0.0,0.0,
+stage1_dummy_all_4_imus,5,strategy_d_trust_gate,297,297,0,100.0,14,283,14,283,0.0,0.0,1.0,0.0,0.5,0.0471,0.0471,0.5,0.0471,0.0471,0.0471,0.0471,0.0,283,0,14,0,1,0,1,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,6,strategy_d_trust_gate,276,276,0,100.0,0,276,0,276,,,1.0,,,0.0,,,0.0,0.0,0.0,0.0,,276,0,0,0,0,0,0,0,0,,0.0,Held-out set contains only one target class on covered windows; precision/recall/F1/AUC marked N/A.
+stage1_dummy_all_4_imus,7,strategy_d_trust_gate,607,607,0,100.0,0,607,0,607,,,1.0,,,0.0,,,0.0,0.0,0.0,0.0,,607,0,0,0,0,0,0,0,0,,0.0,Held-out set contains only one target class on covered windows; precision/recall/F1/AUC marked N/A.
+stage1_dummy_all_4_imus,8,strategy_d_trust_gate,234,196,38,83.76,0,234,0,196,,,1.0,,,0.0,,,0.0,0.0,0.0,0.0,,196,0,0,0,0,0,0,0,0,,0.0,Held-out set contains only one target class on covered windows; precision/recall/F1/AUC marked N/A.
+stage1_dummy_all_4_imus,9,strategy_d_trust_gate,521,521,0,100.0,106,415,106,415,0.0,0.0,1.0,0.0,0.5,0.2035,0.2035,0.5,0.2035,0.2035,0.2035,0.2035,0.0,415,0,106,0,12,0,12,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,10,strategy_d_trust_gate,513,513,0,100.0,0,513,0,513,,,1.0,,,0.0,,,0.0,0.0,0.0,0.0,,513,0,0,0,0,0,0,0,0,,0.0,Held-out set contains only one target class on covered windows; precision/recall/F1/AUC marked N/A.
+stage1_dummy_all_4_imus,11,strategy_d_trust_gate,448,448,0,100.0,135,313,135,313,0.0,0.0,1.0,0.0,0.5,0.3013,0.3013,0.5,0.3013,0.3013,0.3013,0.3013,0.0,313,0,135,0,9,0,9,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,12,strategy_d_trust_gate,562,562,0,100.0,112,450,112,450,0.0,0.0,1.0,0.0,0.5,0.1993,0.1993,0.5,0.1993,0.1993,0.1993,0.1993,0.0,450,0,112,0,4,0,4,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,13,strategy_d_trust_gate,350,350,0,100.0,42,308,42,308,0.0,0.0,1.0,0.0,0.5,0.12,0.12,0.5,0.12,0.12,0.12,0.12,0.0,308,0,42,0,3,0,3,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,14,strategy_d_trust_gate,338,338,0,100.0,0,338,0,338,,,1.0,,,0.0,,,0.0,0.0,0.0,0.0,,338,0,0,0,0,0,0,0,0,,0.0,Held-out set contains only one target class on covered windows; precision/recall/F1/AUC marked N/A.
+stage1_dummy_all_4_imus,15,strategy_d_trust_gate,477,477,0,100.0,140,337,140,337,0.0,0.0,1.0,0.0,0.5,0.2935,0.2935,0.5,0.2935,0.2935,0.2935,0.2935,0.0,337,0,140,0,10,0,10,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,16,strategy_d_trust_gate,424,424,0,100.0,5,419,5,419,0.0,0.0,1.0,0.0,0.5,0.0118,0.0118,0.5,0.0118,0.0118,0.0118,0.0118,0.0,419,0,5,0,1,0,1,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,17,strategy_d_trust_gate,258,30,228,11.63,20,238,3,27,0.0,0.0,1.0,0.0,0.5,0.1,0.1,0.5,0.1,0.1,0.1,0.1,0.0,27,0,3,0,5,0,1,4,0,0.0,0.0,
+stage1_dummy_all_4_imus,18,strategy_d_trust_gate,510,510,0,100.0,0,510,0,510,,,1.0,,,0.0,,,0.0,0.0,0.0,0.0,,510,0,0,0,0,0,0,0,0,,0.0,Held-out set contains only one target class on covered windows; precision/recall/F1/AUC marked N/A.
+stage1_dummy_all_4_imus,19,strategy_d_trust_gate,717,717,0,100.0,345,372,345,372,0.0,0.0,1.0,0.0,0.5,0.4812,0.4812,0.5,0.4812,0.4812,0.4812,0.4812,0.0,372,0,345,0,9,0,9,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,20,strategy_d_trust_gate,401,401,0,100.0,45,356,45,356,0.0,0.0,1.0,0.0,0.5,0.1122,0.1122,0.5,0.1122,0.1122,0.1122,0.1122,0.0,356,0,45,0,6,0,6,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,21,strategy_d_trust_gate,349,349,0,100.0,114,235,114,235,0.0,0.0,1.0,0.0,0.5,0.3266,0.3266,0.5,0.3266,0.3266,0.3266,0.3266,0.0,235,0,114,0,10,0,10,0,0,0.0,0.0,
+stage1_dummy_all_4_imus,22,strategy_d_trust_gate,201,201,0,100.0,50,151,50,151,0.0,0.0,1.0,0.0,0.5,0.2488,0.2488,0.5,0.2488,0.2488,0.2488,0.2488,0.0,151,0,50,0,4,0,4,0,0,0.0,0.0,
