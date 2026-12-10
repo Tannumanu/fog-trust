@@ -127,6 +127,21 @@ python scripts/generate_research_summary.py
 
 ---
 
+## Visual Showcase & Standalone Deliverables
+
+| Mechanistic 3-Track Episode Replay (Natural BLE Outage Rescue) | Selective Risk–Coverage (`AURC`) |
+|---|---|
+| ![Figure 1 Episode Replay](docs/figures/fig1_episode_replay_case_study.png) | ![Figure 2 Risk Coverage](docs/figures/fig2_risk_coverage_aurc.png) |
+
+| Live Overview Workbench | Live Episode Replay (`Reliability Results`) |
+|---|---|
+| ![Live Overview UI](docs/screenshots/ui_overview.png) | ![Live Episode Replay UI](docs/screenshots/ui_episode_replay.png) |
+
+- **Standalone PDFs:** [1-Page Supervisor Research Summary (PDF)](docs/pdf/supervisor_one_pager.pdf) · [Full Post-Audit Research Report (PDF)](docs/pdf/research_report_v1.pdf)
+- **Additional Figures & Demo Guide:** [BLE Failure Anatomy (`Fig 3`)](docs/figures/fig3_ble_failure_anatomy.png) · [Outage Rescue & Latency (`Fig 4`)](docs/figures/fig4_outage_rescue_and_efficiency.png) · [Report Export UI](docs/screenshots/ui_report_export.png) · [60–90s Live Demo Script](docs/DEMO_GUIDE.md)
+
+---
+
 ## Verification & Research Documentation
 
 - **Independent Verification Report:** [POST_AUDIT_VERIFICATION_REPORT.md](docs/POST_AUDIT_VERIFICATION_REPORT.md) (`PASS`; updated with documentation closure verified at commit `540e5a4`)
