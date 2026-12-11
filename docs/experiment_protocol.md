@@ -1,6 +1,6 @@
 # Experimental Protocol — FoG-Trust
 
-> **Status:** Locked after Step 1 FoG-STAR audit (`results/data_audit.json`, `docs/data_audit_report.md`).
+> **Status:** Locked after Step 1 FoG-STAR audit (`results/data_audit.json`, `docs/data_audit_report.md`) and traced against frozen baseline `540e5a4` / [CLAIM_EVIDENCE_LEDGER.md](CLAIM_EVIDENCE_LEDGER.md).
 
 ## Audit-Driven Protocol Decisions
 1. **Timestamp Conversion:** `sensor_data.csv` stores `timestamp` in **seconds** (`dt = 1/60 s = 16.6667 ms`), not milliseconds; all duration/window calculations convert `timestamp * 1000` to milliseconds consistently.
@@ -20,9 +20,9 @@
 - **Interpretable Feature Set:** Per-channel time-domain summaries (mean, std, min, max, range, RMS, signal energy, median, IQR, zero-crossing rate, mean abs first diff), tri-axial vector magnitude summaries, freeze-band spectral ratio (Freeze Index: 3–8 Hz / 0.5–3 Hz power where complete enough), plus explicit quality/missingness indicators (`missing_fraction`, `longest_gap_ms`, sensor availability flags).
 
 ## 3. Missing-Data Strategies (Evaluated on Fixed Test Universe)
-- **Strategy A (Observed-Data Baseline):** Predicts only on windows meeting completeness criteria; missing windows count as `ABSTAINED — SENSOR DROPOUT` so coverage is explicitly visible alongside selective risk.
+- **Strategy A (Observed-Data Baseline):** Predicts only on strictly complete raw windows (`raw_missing_fraction = 0`, excluding `INSUFFICIENT` quality, `84.80%` / `8,988/10,599` on natural data); missing windows count as `ABSTAINED — SENSOR DROPOUT` so coverage is explicitly visible alongside selective risk.
 - **Strategy B (Bounded Short-Gap Interpolation + Mask):** Interpolates gaps $\le \text{short\_gap\_limit\_ms}$ (e.g., 100 ms, informed by `data_audit.json`), retains long gaps as `NaN`, and exposes missingness/interpolation masks to the feature extractor.
-- **Strategy C (Hierarchical Sensor-Subset Fallback — Stage 2):** Routes each window to the richest pre-trained fallback tier (`All 4 IMUs` $\rightarrow$ `Ankles + Back` $\rightarrow$ `Dual-Ankle` $\rightarrow$ `Single-Ankle / Back-Only`) whose required sensors pass quality checks.
+- **Strategy C (Hierarchical Sensor-Subset Fallback — Stage 2):** Routes each window to the richest pre-trained fallback tier (`all_4_imus` $\rightarrow$ `ankles_and_back` $\rightarrow$ `dual_ankle` $\rightarrow$ `ankleR_only` $\rightarrow$ `ankleL_only` $\rightarrow$ `back_only` $\rightarrow$ `wrist_only`, `7` tiers requiring `minimum_usable_channels = 6`) whose required sensors pass quality checks.
 - **Strategy D (Two-Dimensional Trust Gate):** Outputs `FOG`, `NO_FOG`, `ABSTAINED — SENSOR DROPOUT`, or `ABSTAINED — AMBIGUOUS MOTION` using input-quality score $\times$ grouped-calibrated confidence margin.
 
 ## 4. Three-State Event Reconstruction & Attribution

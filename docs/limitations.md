@@ -2,6 +2,8 @@
 
 ## 1. Scientific & Methodological Threats to Validity
 
+*(For the complete Phase 7 four-axis threat taxonomy — Internal, External, Construct, and Statistical Conclusion Validity mapped across all 12 threat dimensions and `CE-01`–`CE-36` — see [THREATS_TO_VALIDITY.md](THREATS_TO_VALIDITY.md).)*
+
 1. **Sample Size ($n = 22$ Participants):**  
    While FoG-STAR is richly annotated, 22 individuals provide limited statistical power for broad population claims. All participant-level 95% bootstrap confidence intervals and paired Wilcoxon signed-rank comparisons must be interpreted cautiously.
 2. **Structured Laboratory Protocol vs. Free-Living Gait:**  

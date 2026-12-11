@@ -1,5 +1,7 @@
 # FoG-Trust — Research Claim & Evidence Ledger
 
+> **Superseded by Phase 7 Ledger:** For Phase 7+ manuscript and audit governance, use [CLAIM_EVIDENCE_LEDGER.md](CLAIM_EVIDENCE_LEDGER.md) (expanded 12-domain schema covering verified `Refs 1–9`, explicit `NOT SUPPORTED` and `UNVERIFIED` rows, and strict pooled vs. participant-level Wilcoxon pairing). This file (`CLM-01..CLM-16`) is preserved read-only as historical `4cecd20` provenance.
+
 **Purpose:** Enforce full traceability (Part 5 of FoG-Trust Research Governance) from every scientific claim back to primary sources, verified post-audit outputs (`4cecd20`), source code, and statistical tests.  
 **Source Taxonomy:**
 - **SOURCE A:** Peer-reviewed academic publication

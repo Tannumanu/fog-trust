@@ -497,24 +497,21 @@ def _inline_md_to_html(text: str) -> str:
     s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
     s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
     s = re.sub(r"\*(.+?)\*", r"<em>\1</em>", s)
-    # Render clean academic Unicode for common LaTeX tokens present in the frozen Markdown docs
-    replacements = {
-        r"$\phi$": "&phi;",
-        r"$\phi": "&phi;",
-        r"\le": "&le;",
-        r"$\Delta$": "&Delta;",
-        r"$\rho$": "&rho;",
-        r"$n$": "<em>n</em>",
-        r"$p$": "<em>p</em>",
-    }
-    for k, v in replacements.items():
-        s = s.replace(k, v)
-    # Handle generic inline math spans cleanly (strip $ delimiters while preserving symbols)
+    # Convert inline LaTeX math spans cleanly before fallback replacements so closing `$` pairs never span prose
     def _math_span(m: re.Match[str]) -> str:
         inner = m.group(1)
-        inner = inner.replace(r"\phi", "&phi;").replace(r"\le", "&le;").replace(r"\rho", "&rho;")
+        inner = (
+            inner.replace(r"\phi", "&phi;")
+            .replace(r"\Delta", "&Delta;")
+            .replace(r"\rho", "&rho;")
+            .replace(r"\le", "&le;")
+            .replace(r"\mid", "|")
+            .replace(r"\times", "&times;")
+        )
         return f"<span class='math'>{inner}</span>"
+
     s = re.sub(r"\$([^$]+)\$", _math_span, s)
+    s = s.replace(r"\le", "&le;")
     return s
 
 

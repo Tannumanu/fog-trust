@@ -3,7 +3,7 @@
 ## Attribution & License
 - **Title:** FoG-STAR: Freezing of Gait Severity, Tasks, Activities, and Ratings
 - **Zenodo DOI:** `10.5281/zenodo.17838806` (https://zenodo.org/records/17838806)
-- **Associated Paper:** Borzì et al., *Scientific Data* 13, 305 (2026), DOI `10.1038/s41597-026-06645-1`
+- **Associated Paper:** Borzì et al., *Scientific Data* 13(1), 305 (2026), DOI `10.1038/s41597-026-06645-1` (PMID `41588027`, PMCID `PMC12946194`)
 - **License:** Creative Commons Attribution 4.0 International (**CC BY 4.0**)
 - **Repository Policy:** Raw dataset files (`data/raw/FoG-STAR/`) are **not** committed to Git; users fetch verified files via `scripts/download_fog_star.py` or place official Zenodo CSVs locally.
 
@@ -27,12 +27,12 @@
 
 ## Missingness Representation (Empirical Audit Findings)
 Missing values arising from BLE transmission losses are preserved as `NaN` in `sensor_data.csv` on the uniform 60 Hz grid:
-- **Two Failure Regimes Identified:** All `177` contiguous 24-channel `NaN` runs in the released CSV are **prolonged macro-outages (`10.52 s – 77.62 s`; `135` full-trial and `42` partial-trial dropouts)** affecting `15.255%` of samples overall (`11.31%` 1 node down, `2.94%` 2 nodes down, `1.01%` 3 nodes down, **`0.00%` all 4 nodes down**). Zero `NaN` runs are $\le 100\text{ ms}$ in the released synchronized CSV, meaning short-gap BLE bursts ($50\text{–}1000\text{ ms}$) must be evaluated via controlled stress testing, while natural `NaN` outages require sensor fallback and abstention.
+- **Two Failure Regimes Identified:** All `177` contiguous multi-channel `NaN` runs in the released CSV are **prolonged macro-outages (`10.52 s – 77.62 s`; `135` full-trial and `42` partial-trial dropouts)** affecting `15.255%` of samples overall (`11.309%` 1 node down, `2.940%` 2 nodes down, `1.006%` 3 nodes down, **`0.000%` all 4 nodes down**). Zero `NaN` runs are $\le 100\text{ ms}$ in the released synchronized CSV; at the `2.0 s` sliding-window scale (`N = 10,599` test windows), `84.80%` (`8,988`) are strictly complete, `15.20%` (`1,611`) contain raw `NaN`s (`4.46%` mean window-level `raw_missing_fraction`), and `97.66%` (`10,351`) pass Strategy D's quality gate. Short-gap BLE bursts ($100\text{–}1000\text{ ms}$) are evaluated via controlled held-out stress testing, while natural `NaN` outages require sensor fallback and abstention.
 - **Cross-Node Correlation:** `ankleL` and `back` exhibit substantial co-failure ($\phi = 0.480$; $P(\text{back missing} \mid \text{ankleL missing}) = 83.8\%$), whereas `wrist` fails almost independently ($\phi \approx -0.04$).
 - Full reproducible details live in `results/data_audit.json` and `docs/data_audit_report.md`.
 
 ## Known Dataset Limitations
-1. Small cohort ($n = 22$ participants with Parkinson's disease).
+1. Small single-center OFF-medication cohort ($n = 22$ participants with Parkinson's disease; no healthy controls).
 2. Collected in structured laboratory motor tasks rather than multi-day unsupervised home living.
 3. Inter-subject imbalance in FoG episode count and severity presentation; some folds may have sparse positive episodes.
 4. Cannot substitute for prospective clinical validation.

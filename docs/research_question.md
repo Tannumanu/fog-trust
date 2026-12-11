@@ -34,5 +34,13 @@ Wearable inertial measurement units (IMUs) support objective monitoring of Freez
 
 ## Research Scope Boundaries
 
-- **Retrospective public benchmark only:** Experiments evaluate public FoG-STAR recordings (n = 22 participants in structured lab mobility tasks).
+- **Retrospective public benchmark only:** Experiments evaluate public FoG-STAR recordings ($n = 22$ OFF-medication participants in structured lab mobility tasks).
 - **Non-clinical prototype:** FoG-Trust is not a diagnostic system, treatment recommender, or real-time patient-safety device.
+
+---
+
+## Post-Audit Empirical Outcome Mapping (`v1.0.0`, Baseline `540e5a4`)
+
+- **H1 (`CE-04`, `CE-08`):** Published FoG-STAR text `[1]` describes short `<100 ms` BLE gaps, whereas the released Zenodo v3.0 `sensor_data.csv` retains exclusively `177` macro-outages (`10.52–77.62 s`, `0.0% <= 100 ms`, `ankleL–back` $\phi = 0.480$). Both natural macro-outages and held-out Markov bursts (`100–1000 ms`) were therefore evaluated separately.
+- **H2 & H3 (`CE-17`–`CE-22`):** On natural data, fixed `4-IMU Strategy D` raises specificity (`0.9202`, $p = 0.0012$) and cuts `FA/hr` (`63.68`, $p = 0.0311$) without needing fallback (`Hier C+D` $p = 0.5446$ NS vs. `D`). Under held-out multi-node **Empirical Replay** (`32.59%` mean `raw_missing_fraction`), `Hier C+D` rescues coverage (`80.09%` vs. `60.40%`, $p = 0.0033$) and eliminates sensor-loss-attributed misses (`0/101` vs. `29/101`), at higher `FA/hr` (`111.60` vs. `68.27`, $p = 0.0111$).
+- **H4 (`CE-13`, `CE-28`, `CE-31` `NOT SUPPORTED`):** Compact `HistGB` (`0.29 MB`) achieves `1.889 ms` NumPy inference, **but sub-`10 ms` 4-IMU end-to-end CPU latency is refuted (`10.19–22.84 ms` on clean 4-IMU pipelines due to `9.31–12.08 ms` feature extraction)**; 3-channel single-sensor `HistGB` remains an unbenchmarked hypothesis (`CE-34` `UNVERIFIED`).
